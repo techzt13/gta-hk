@@ -1,0 +1,19 @@
+{
+  "id": "20261217T053547Z-antigravity-2511cf",
+  "timestamp": "2026-12-17T05:35:47Z",
+  "agent": "antigravity",
+  "host": "Zacks-MacBook-Air.local",
+  "repo_path": "/Users/zacktudor/gta-hk",
+  "summary": "Fixed startup hang (frame-budgeted streaming + Medium preset default) and eliminated parallax shader tangent warnings; rebuilt GTA_HK.app and GTA_HK_macOS.dmg",
+  "task_id": "T012",
+  "files": [
+    "collab/tasks/T012-startup-freeze-and-shader-fix.md",
+    "game/scenes/main.gd",
+    "game/shaders/parallax_interior.gdshader",
+    "game/ui/menus/menus_controller.gd",
+    "game/world/environment/hk_world_environment.tres",
+    "game/world/environment/time_of_day_controller.gd",
+    "game/world/world_streamer.gd"
+  ],
+  "source": "cli"
+}

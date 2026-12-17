@@ -1,7 +1,7 @@
 # T012 — Fix Startup Hang ("Not Responding") & Parallax Shader Tangent Warnings
 
 - **ID:** T012
-- **Status:** todo
+- **Status:** done
 - **Owner:** antigravity
 - **Track:** A
 - **Paths:** `game/world/world_streamer.gd`, `game/world/environment/hk_world_environment.tres`, `game/world/environment/time_of_day_controller.gd`, `game/shaders/parallax_interior.gdshader`, `game/ui/menus/menus_controller.gd`, `game/scenes/main.gd`

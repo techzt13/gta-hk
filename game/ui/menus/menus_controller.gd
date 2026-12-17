@@ -21,7 +21,7 @@ const PRESETS := ["High", "Medium", "Low"]
 @onready var photo_rain_btn: Button = $PauseMenu/Margin/VBox/PhotoRow/RainButton
 @onready var pause_quit_button: Button = $PauseMenu/Margin/VBox/QuitButton
 
-var current_preset: String = "High"
+var current_preset: String = "Medium"
 var in_game: bool = false
 
 var _verify_t011: bool = false
@@ -70,6 +70,7 @@ func _ready() -> void:
 		in_game = false
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
+	apply_graphics_preset(current_preset)
 	_refresh_graphics_labels()
 
 
@@ -207,13 +208,15 @@ func _run_t011_verification() -> void:
 	assert(skyline.get_mesh_count() >= 1, "KowloonSkyline has no meshes")
 
 	assert(title_panel.visible, "TitleScreen should be visible on launch")
-	apply_graphics_preset("Low")
 	var we := _find_world_environment()
+	assert(current_preset == "Medium" and we.environment.ssr_enabled and not we.environment.sdfgi_enabled, "Default Medium preset mismatch")
+	apply_graphics_preset("Low")
 	assert(not we.environment.ssr_enabled and not we.environment.sdfgi_enabled, "Low preset mismatch")
 	apply_graphics_preset("Medium")
 	assert(we.environment.ssr_enabled and not we.environment.sdfgi_enabled, "Medium preset mismatch")
 	apply_graphics_preset("High")
 	assert(we.environment.ssr_enabled and we.environment.sdfgi_enabled, "High preset mismatch")
+	apply_graphics_preset("Medium")
 
 	start_new_game()
 	assert(in_game and not title_panel.visible, "Play did not enter gameplay")
@@ -231,4 +234,5 @@ func _run_t011_verification() -> void:
 	assert(has_icon, "GTA_HK.icns missing")
 
 	print("T011_RELEASE_OK skyline_z=%.1f meshes=%d preset=%s" % [skyline.position.z, skyline.get_mesh_count(), current_preset])
+	print("T012_STARTUP_FIX_OK preset=%s sdfgi=%s" % [current_preset, str(we.environment.sdfgi_enabled)])
 	get_tree().quit(0)

@@ -158,6 +158,12 @@ func _on_player_exited_vehicle(_vehicle: Node3D) -> void:
 
 
 func _on_chunk_loaded(chunk_node: Node) -> void:
+	if chunk_node == null:
+		return
+	var cname := chunk_node.name.to_lower()
+	var cpath := chunk_node.scene_file_path.to_lower()
+	if cname.ends_with("_lod2") or cpath.contains("_lod2"):
+		return
 	if env_rig != null and env_rig.has_method("apply_lookdev_materials"):
 		env_rig.apply_lookdev_materials(chunk_node)
 
@@ -308,6 +314,7 @@ func _run_integration_verification() -> void:
 	var night_win := landmark_spawner.night_window_mats[0].emission_energy_multiplier
 	assert(night_win > day_win, "Night window emission did not increase at night")
 
+	assert(world_streamer.max_loads_per_frame == 1 and world_streamer.max_in_flight_loads == 2, "Expected frame-budgeted streaming caps")
 	print(
 		"T007_INTEGRATION_OK chunks=%d lod0=%d terrain_cols=%d bld_cols=%d landmarks=%d neons=%d vehicles=%d"
 		% [
@@ -320,4 +327,5 @@ func _run_integration_verification() -> void:
 			vehicles.size(),
 		]
 	)
+	print("T012_STARTUP_FIX_OK max_loads=%d max_in_flight=%d defer_lod2=%d" % [world_streamer.max_loads_per_frame, world_streamer.max_in_flight_loads, world_streamer.defer_lod2_frames])
 	get_tree().quit(0)

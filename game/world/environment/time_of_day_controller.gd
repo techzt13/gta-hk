@@ -15,7 +15,7 @@ const MAT_PATHS := [
 @export_range(0.0, 1.0, 0.01) var target_rain_intensity: float = 0.0
 @export var wetness_wet_rate: float = 0.18
 @export var wetness_dry_rate: float = 0.04
-@export var sdfgi_enabled: bool = true
+@export var sdfgi_enabled: bool = false
 
 @export var world_environment_path: NodePath = NodePath("WorldEnvironment")
 @export var sun_light_path: NodePath = NodePath("SunLight")
@@ -134,6 +134,12 @@ func register_night_emissive_materials(root: Node) -> int:
 
 
 func apply_lookdev_materials(root: Node) -> int:
+	if root == null:
+		return 0
+	var root_name_l := root.name.to_lower()
+	var scene_path_l := root.scene_file_path.to_lower()
+	if root_name_l.ends_with("_lod2") or scene_path_l.contains("_lod2"):
+		return 0
 	var upgraded := 0
 	if managed_shader_materials.size() >= 3 and root is MeshInstance3D:
 		var mi := root as MeshInstance3D

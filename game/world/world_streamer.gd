@@ -7,8 +7,9 @@ extends Node3D
 @export var lod2_distance: float = 10000.0
 @export var lod_hysteresis: float = 50.0
 @export var update_interval_sec: float = 0.25
-@export var max_loads_per_frame: int = 4
-@export var max_in_flight_loads: int = 6
+@export var max_loads_per_frame: int = 1
+@export var max_in_flight_loads: int = 2
+@export var defer_lod2_frames: int = 10
 @export var target_node_path: NodePath
 
 var chunk_size_m: float = 500.0
@@ -17,6 +18,7 @@ var _loaded_chunks: Dictionary = {}   # id -> { "lod": int, "node": Node3D }
 var _pending_loads: Dictionary = {}   # id -> { "lod": int, "path": String, "threaded": bool }
 var _queued_loads: Array[Dictionary] = []
 var _timer: float = 0.0
+var _rendered_frames: int = 0
 var _last_district: String = ""
 var _verify_printed: bool = false
 
@@ -35,10 +37,13 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	_rendered_frames += 1
 	_poll_pending_loads()
 	_dispatch_queued_loads()
+	if _rendered_frames == defer_lod2_frames:
+		_evaluate_streaming()
 	if not _verify_printed and OS.get_cmdline_user_args().has("--verify-streamer"):
-		if _pending_loads.is_empty() and _queued_loads.is_empty():
+		if _rendered_frames >= defer_lod2_frames and _pending_loads.is_empty() and _queued_loads.is_empty():
 			_verify_printed = true
 			var counts := get_loaded_chunk_counts()
 			print("WORLD_STREAMER_OK ", JSON.stringify(counts), " district=", GameState.current_district)
@@ -145,6 +150,8 @@ func _evaluate_streaming() -> void:
 		var desired_lod := _desired_lod_for_chunk(dist, loaded_lod)
 		if desired_lod < 0:
 			_unload_chunk(cid)
+			continue
+		if desired_lod == 2 and _rendered_frames < defer_lod2_frames:
 			continue
 
 		if loaded_lod == desired_lod:

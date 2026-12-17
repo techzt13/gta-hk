@@ -33,8 +33,14 @@ void fragment() {
 	float frame_y = step(cell_uv.y, frame_thickness * 1.15) + step(1.0 - frame_thickness * 1.15, cell_uv.y);
 	float is_frame = clamp(frame_x + frame_y, 0.0, 1.0);
 
-	// Tangent-space ray marching into virtual 3D room box
-	vec3 view_ts = normalize(vec3(dot(VIEW, TANGENT), dot(VIEW, BINORMAL), dot(VIEW, NORMAL)));
+	// Analytical triplanar wall tangent basis from NORMAL (avoids vertex TANGENT/BINORMAL requirement)
+	vec3 world_up_vs = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	vec3 ref_axis = abs(dot(NORMAL, world_up_vs)) > 0.98
+		? normalize((VIEW_MATRIX * vec4(0.0, 0.0, 1.0, 0.0)).xyz)
+		: world_up_vs;
+	vec3 wall_tangent = normalize(cross(ref_axis, NORMAL));
+	vec3 wall_bitangent = normalize(cross(NORMAL, wall_tangent));
+	vec3 view_ts = normalize(vec3(dot(VIEW, wall_tangent), dot(VIEW, wall_bitangent), dot(VIEW, NORMAL)));
 	vec3 ray = normalize(vec3(-view_ts.x, -view_ts.y, -max(abs(view_ts.z), 0.14)));
 
 	float tx = abs(ray.x) > 0.0001 ? ((ray.x > 0.0 ? 1.0 : 0.0) - cell_uv.x) / ray.x : 1e6;

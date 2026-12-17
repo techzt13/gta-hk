@@ -1,0 +1,20 @@
+{
+  "id": "20261217T053553Z-antigravity-5867a9",
+  "timestamp": "2026-12-17T05:35:53Z",
+  "agent": "antigravity",
+  "host": "Zacks-MacBook-Air.local",
+  "repo_path": "/Users/zacktudor/gta-hk",
+  "summary": "Antigravity updated 8 file(s) (task: Follow AGENTS.md, docs/INTERFACES.md, and .collab/tasks/T012-startup-freeze-and-shader-fix.md. Check `python3 tools/c...)",
+  "task_id": "",
+  "files": [
+    "collab/tasks/T012-startup-freeze-and-shader-fix.md",
+    "game/export_presets.cfg",
+    "game/scenes/main.gd",
+    "game/shaders/parallax_interior.gdshader",
+    "game/ui/menus/menus_controller.gd",
+    "game/world/environment/hk_world_environment.tres",
+    "game/world/environment/time_of_day_controller.gd",
+    "game/world/world_streamer.gd"
+  ],
+  "source": "agy-hook"
+}
