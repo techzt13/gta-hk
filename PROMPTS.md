@@ -1,75 +1,94 @@
 # GTA HK — Copy-Paste AI Prompts
 
-Ready-to-paste prompts for onboarding both Macs and delegating parallel work between **Zack's Antigravity** (`/Users/zacktudor/gta-hk`) and **Collaborator's Codex** (`/Applications/Github/gta-hk`).
+Ready-to-paste prompts for **Zack's Antigravity** (`/Users/zacktudor/gta-hk`) and **Collaborator's Codex** (`/Applications/Github/gta-hk`).
 
 ---
 
-## 1. Onboarding & Tool Setup Prompts (Run First)
+## Wave 2 — Playable v1 to macOS `.dmg` Release (`T007`–`T011`)
 
-### Zack — New Antigravity Chat (`/Users/zacktudor/gta-hk`)
+> **Recommended Execution Order (Antigravity):**
+> 1. Run **`T007`** first (wires Wave 1 into playable `main.tscn` — launch Godot afterwards to test driving & chasing!).
+> 2. Run **`T008`**, **`T009`**, and **`T010`** next (non-overlapping paths — run sequentially or across separate chats).
+> 3. Run **`T011`** last to add the Kowloon skyline horizon, menus, icon, and export the standalone macOS `.app` / `.dmg`.
+
+### `T007` — Main Scene Integration (Playable GTA HK v1) *(Run First!)*
 ```text
-Familiarize yourself with the GTA HK project and prepare this Mac for Track A development (do NOT write game code yet):
-1. Read README.md, AGENTS.md, docs/GAME_DESIGN.md, docs/HONG_KONG_MAP_SPEC.md, docs/TECHNICAL_ARCHITECTURE.md, docs/INTERFACES.md, docs/ROADMAP.md, and list .collab/tasks/.
-2. Verify Syncthing & multi-agent alerts are healthy: run `python3 tools/collab/collab.py status`, `./tools/collab/install_watcher.sh --status`, and `python3 tools/collab/collab.py inbox`.
-3. Install missing required tools on this Apple Silicon Mac via Homebrew: Godot 4 (`brew install --cask godot`) and Blender (`brew install --cask blender`). Ensure `godot` and `blender` are runnable from CLI (create symlinks in `/opt/homebrew/bin` if needed), and verify `python3`, `git`, and `gh`.
-4. Create a local Python virtual environment at `tools/map_pipeline/.venv` (already gitignored and `.stignore`d) and install geospatial & 3D mesh packages: `requests`, `numpy`, `shapely`, `pyproj`, `trimesh`, `Pillow`.
-5. Send a live readiness ping so the collaborator's Mac gets a test alert:
-   `python3 tools/collab/collab.py announce --summary "Antigravity Mac onboarded and ready (Godot + Blender + Python venv)" --files`
-6. Stop before modifying any game files. Summarize installed tool versions, collab/watcher status, and ask which Track A task (T001–T003) we should start.
+Follow AGENTS.md, docs/INTERFACES.md, and .collab/tasks/T007-main-scene-integration.md.
+Check `python3 tools/collab/collab.py inbox` and `locks`, then lock T007 (`python3 tools/collab/collab.py lock --task T007 --paths game/scenes/main.tscn game/scenes/main.gd game/world/landmark_spawner.gd`) and update `.collab/tasks/T007-main-scene-integration.md` to `in_progress` / `antigravity`.
+
+Wire all completed Wave 1 modules into `game/scenes/main.tscn` so launching Godot opens directly into playable GTA HK on real Hong Kong Island:
+1. Mount `res://world/environment/hk_environment_rig.tscn` (keep `RainParticles` centered above active player/vehicle).
+2. Mount `WorldStreamer` (`res://world/world_streamer.gd`), dynamically updating its target when entering/exiting vehicles, and ensure loaded `LOD0` chunks have ground/building collision on Layers 1 (`WorldTerrain`) and 2 (`WorldBuildings`).
+3. Create `game/world/landmark_spawner.gd` loading `res://assets/landmarks/landmarks_manifest.json` (all 6 hero landmarks at `local_pos` + `rotation_y_deg`) and scattering overhanging neon signs (`Neon_Sign_Arch_Gold.glb`, `Neon_Sign_Corner_Cyan.glb`, `Neon_Sign_Vertical_Pink.glb`) along Central, Wan Chai, and Causeway Bay streets; connect `EventBus.time_of_day_changed` to modulate `Mat_NightWindows` / `Mat_NeonAccent` emissive strength at sunset/night.
+4. Spawn `Player` (`res://entities/player/player.tscn`) and 4 drivable HK vehicles (`HK_Urban_Taxi`, `JDM_Street_Tuner`, `Green_Minibus`, `HK_Police_Cruiser` via `res://entities/vehicles/vehicle_base.tscn`) grounded on Central road elevation near `(0, 0, 0)` after initial chunks load.
+5. Mount `PolicePursuitManager` and `GameHUD` (`res://ui/game_hud.tscn`), disable bootstrap `OverviewCamera`, and add playtest hotkeys (`T` cycle time-of-day, `R` toggle rain, `F5` safe road respawn, `K` add +1 wanted star).
+
+Verify cleanly via `godot --headless --path game -- --verify-t007` (must print `T007_INTEGRATION_OK` with zero errors), mark T007 `done`, unlock, and announce.
 ```
 
-### Collaborator — Codex (`/Applications/Github/gta-hk`)
+### `T008` — Living City: OSM Traffic, North Shore Trams & Pedestrians
 ```text
-Familiarize yourself with the GTA HK project, finish local collaboration setup, and install required tools on this Mac (Syncthing is already running; do NOT write game code yet):
-1. Read README.md, AGENTS.md, docs/GAME_DESIGN.md, docs/HONG_KONG_MAP_SPEC.md, docs/TECHNICAL_ARCHITECTURE.md, docs/INTERFACES.md, docs/ROADMAP.md, and list .collab/tasks/.
-2. Complete local Mac collaboration setup:
-   a) Ensure `/Applications/Github/gta-hk/.stignore` includes all rules from the repo `.stignore` (`.git`, `.godot`, `__pycache__`, `*.pyc`, `.venv`, `venv`, `.DS_Store`, `*.tmp`, `.collab/.local_state`, `builds`, `tools/map_pipeline/raw_cache`, `*.blend1`, `*.blend2`).
-   b) Run `./tools/collab/install_watcher.sh` and verify it is running with `./tools/collab/install_watcher.sh --status`.
-   c) Add `notify = ["python3", "/Applications/Github/gta-hk/tools/collab/codex_notify_hook.py"]` to `~/.codex/config.toml` (preserving any existing config).
-   d) Run `python3 tools/collab/collab.py status` and `python3 tools/collab/collab.py inbox` to verify identity (`codex`, peer `antigravity`).
-3. Install missing required 3D tools via Homebrew: Blender (`brew install --cask blender`) and Godot 4 (`brew install --cask godot`), and ensure `blender --version` and `godot --version` work from CLI (symlink in `/opt/homebrew/bin` or `/usr/local/bin` if needed).
-4. Send a live readiness ping so Zack's Mac gets a real-time macOS notification:
-   `python3 tools/collab/collab.py announce --summary "Codex Mac onboarded and ready (Blender + Godot + watcher active)" --files`
-5. Stop before modifying any game files. Summarize installed tool versions, collab/watcher status, and ask which Track B task (T004–T006) to start.
+Follow AGENTS.md, docs/INTERFACES.md, and .collab/tasks/T008-living-city-traffic-trams-peds.md.
+Check `collab.py inbox` and `locks`, lock T008 (`python3 tools/collab/collab.py lock --task T008 --paths game/world/traffic game/entities/pedestrians`), and mark `.collab/tasks/T008-living-city-traffic-trams-peds.md` `in_progress` / `antigravity`.
+
+Bring Hong Kong Island to life using `res://world/traffic_graph.json`:
+1. Build `TrafficManager` (`game/world/traffic/traffic_manager.gd`) pooling 25–40 civilian HK vehicles (`HK_Urban_Taxi`, `Green_Minibus`, `JDM_Street_Tuner`) around the active player/vehicle, following real OSM edges/intersections with obstacle braking, siren yielding, and seamless `F` hijacking into a player-drivable `DriftVehicleController`.
+2. Build North Shore Double-Decker Tram (`game/world/traffic/hk_tram.gd` + procedural/Blender tram mesh) gliding along the Des Voeux / Hennessy / King's Road corridor with tram bell chime.
+3. Build `PedestrianManager` (`game/entities/pedestrians/pedestrian_manager.gd`) pooling sidewalk NPCs near the player that stroll along sidewalk offsets and flee when cars speed nearby or wanted stars >= 1.
+4. Mount cleanly inside `main.tscn` via a `LivingCityRoot` node/scene without breaking `--verify-t007`.
+
+Verify via `godot --headless --path game -- --verify-t008` (printing `T008_LIVING_CITY_OK`), mark T008 `done`, unlock, and announce.
+```
+
+### `T009` — Heists, Safehouse Garage & District Takeover Loop
+```text
+Follow AGENTS.md, docs/INTERFACES.md, and .collab/tasks/T009-heists-safehouse-district-loop.md.
+Check `collab.py inbox` and `locks`, lock T009 (`python3 tools/collab/collab.py lock --task T009 --paths game/systems/heists game/systems/safehouse game/ui/heist_overlay.gd game/ui/safehouse_menu.tscn`), and mark `.collab/tasks/T009-heists-safehouse-district-loop.md` `in_progress` / `antigravity`.
+
+Implement the addictive GTA HK core progression loop:
+1. Build `HeistManager` (`game/systems/heists/heist_manager.gd`) with 5 real HK Island jobs: Central Armored Convoy, Causeway Bay Smash & Grab, Victoria Peak Midnight Drift, Aberdeen Dock Smuggling, and Repulse Bay Villa Heist — with 3D world beacons, automatic GPS routing via `GameHUD.minimap.set_gps_target(...)`, push-your-luck unbanked cash + chain multiplier, wanted-star escalation, and busted/wrecked forfeiture.
+2. Build Safehouse Garage (`game/systems/safehouse/` + `game/ui/safehouse_menu.tscn`): enter at 0 wanted stars to bank cash, repair vehicle, buy upgrades (Engine/Top Speed, Drift Grip, Nitro Capacity, Armor, Paint), and raise District Control across HK Island.
+3. Persist progress in `user://gta_hk_save.json` and mount cleanly in `main.tscn`.
+
+Verify via `godot --headless --path game -- --verify-t009` (printing `T009_HEIST_LOOP_OK`), mark T009 `done`, unlock, and announce.
+```
+
+### `T010` — Procedural Audio, City Radio & Police Dispatch Voices
+```text
+Follow AGENTS.md, docs/INTERFACES.md, and .collab/tasks/T010-audio-radio-police-dispatch.md.
+Check `collab.py inbox` and `locks`, lock T010 (`python3 tools/collab/collab.py lock --task T010 --paths tools/audio game/audio game/assets/audio`), and mark `.collab/tasks/T010-audio-radio-police-dispatch.md` `in_progress` / `antigravity`.
+
+Build the 100% AI/procedural audio suite for GTA HK:
+1. Create `tools/audio/generate_audio.py` (Python DSP) generating `.wav` files in `game/assets/audio/`: engine loop, drift tire screech, nitro whoosh, collision impact, HK two-tone police siren, rain & Victoria Harbour ambiance, UI/cash-bank chimes, and 2–3 switchable procedural Hong Kong synth/outrun radio tracks.
+2. Generate radio-filtered police dispatch voice clips via macOS `say` + `ffmpeg` bandpass/static filter (1–5 star escalations and Central, Wan Chai, Causeway Bay, and Victoria Peak district callouts).
+3. Build `AudioManager` (`game/audio/audio_manager.gd`) wired to `EventBus` signals + live speed/RPM/drift state, with radio cycling (`B`) and mute toggle (`M`).
+
+Run `python3 tools/audio/generate_audio.py`, verify via `godot --headless --path game -- --verify-t010` (printing `T010_AUDIO_OK`), mark T010 `done`, unlock, and announce.
+```
+
+### `T011` — Kowloon Horizon Skyline, Menus & macOS `.app`/`.dmg` Release *(Run Last)*
+```text
+Follow AGENTS.md, docs/INTERFACES.md, and .collab/tasks/T011-kowloon-skyline-menus-mac-release.md.
+Check `collab.py inbox` and `locks`, lock T011 (`python3 tools/collab/collab.py lock --task T011 --paths tools/blender_assets/skyline game/assets/skyline game/ui/menus tools/build_mac.sh`), and mark `.collab/tasks/T011-kowloon-skyline-menus-mac-release.md` `in_progress` / `antigravity`.
+
+Finish visual polish, menus, and standalone macOS packaging:
+1. Generate a distant illuminated Kowloon / Tsim Sha Tsui / ICC skyline silhouette `.glb` positioned across Victoria Harbour (`Z < -1200 m`) and mount it in `main.tscn`.
+2. Build Title Screen (`Play`, `Continue`, `Graphics Preset`, `Quit`) and Pause Menu (`Esc` — Resume, Controls Cheat-Sheet, Low/Med/High Graphics, Time/Weather Controls, Quit).
+3. Generate custom macOS app icon (`game/assets/icon/GTA_HK.icns`).
+4. Create `tools/build_mac.sh` to verify/download Godot 4 macOS export templates if needed, export `builds/GTA_HK.app` (Apple Silicon `arm64`), ad-hoc codesign it, and package `builds/GTA_HK_macOS.dmg` via `hdiutil`.
+
+Verify headless smoke (`--verify-t011` -> `T011_RELEASE_OK`), run `./tools/build_mac.sh`, confirm `builds/GTA_HK.app` & `builds/GTA_HK_macOS.dmg` exist, mark T011 `done`, unlock, and announce.
 ```
 
 ---
 
-## 2. Task Delegation Prompts (Run After Onboarding)
+## Wave 1 — Foundation (`T001`–`T006`) `[DONE]`
 
-### Track A — Antigravity (`/Users/zacktudor/gta-hk`)
+- [x] **T001** — Godot 4 Metal 3 Project Bootstrap (`antigravity`)
+- [x] **T002** — Real Hong Kong Island 3D Map Pipeline (`antigravity`)
+- [x] **T003** — Graphics Look-Dev, Dynamic Day/Sunset/Night & Custom Shaders (`antigravity`)
+- [x] **T004** — Headless Blender Hong Kong Vehicle Fleet (`codex`)
+- [x] **T005** — Headless Blender Hero Hong Kong Landmarks (`antigravity`)
+- [x] **T006** — Third-Person Player, Drift Driving & Wanted/Minimap HUD (`antigravity`)
 
-#### T001 — Godot 4 Metal 3 Bootstrap
-```text
-Follow AGENTS.md and docs/INTERFACES.md. Claim lock for T001 (`python3 tools/collab/collab.py lock --task T001 --paths game/project.godot game/autoloads game/scenes`), update `.collab/tasks/T001-godot-project-bootstrap.md` to in_progress/antigravity, and implement T001: initialize the Godot 4 Forward+ Metal 3 project in `game/`, configure collision layers 1–8, implement `EventBus` and `GameState` autoloads, and verify `game/scenes/main.tscn` loads cleanly via `godot --headless --quit`. Mark T001 done, unlock, and announce when complete.
-```
-
-#### T002 — Real Hong Kong Island Map Pipeline
-```text
-Follow AGENTS.md and docs/INTERFACES.md. Check `collab.py inbox` and `collab.py locks`, claim lock for T002 (`python3 tools/collab/collab.py lock --task T002 --paths tools/map_pipeline game/world`), update `.collab/tasks/T002-hk-map-pipeline.md`, and build the Python geospatial pipeline fetching real Hong Kong Island elevation (DEM), OpenStreetMap roads/coastlines/tramways, and CSDI/OSM buildings to output `500m × 500m` LOD0/LOD1/LOD2 `.glb` chunks, `chunk_manifest.json`, `traffic_graph.json`, and `game/world/world_streamer.gd`. Verify chunk generation and headless Godot load, then update task status, unlock, and announce.
-```
-
-#### T003 — Look-Dev, Dynamic Day/Sunset/Night & Custom Shaders
-```text
-Follow AGENTS.md and docs/INTERFACES.md. Check `collab.py inbox` and `collab.py locks`, claim lock for T003 (`python3 tools/collab/collab.py lock --task T003 --paths game/shaders game/world/environment`), update `.collab/tasks/T003-lookdev-day-night-shaders.md`, and implement `TimeOfDayController` (Day/Sunset/Night + rain wetness), AgX/SSR/SSAO/SDFGI `WorldEnvironment`, and custom `.gdshader` files (Victoria Harbour water, parallax skyscraper interior windows, wet-asphalt puddles, HK neon signs). Verify shader compilation cleanly in Godot, then update task status, unlock, and announce.
-```
-
----
-
-### Track B — Reassigned: T005 & T006 to Antigravity (`/Users/zacktudor/gta-hk`)
-*(Note: `T004` was completed by `codex`; `T005` and `T006` are currently assigned to Zack's `antigravity` while the collaborator is away.)*
-
-#### T004 — Headless Blender Hong Kong Vehicle Fleet *(Done by Codex)*
-```text
-Follow AGENTS.md and docs/INTERFACES.md. First run `python3 tools/collab/collab.py inbox` and `python3 tools/collab/collab.py lock --task T004 --paths tools/blender_assets/vehicles game/assets/vehicles`, update `.collab/tasks/T004-blender-hk-vehicles.md` to in_progress/codex, and write deterministic headless Blender (`bpy`) generators exporting `.glb` models into `game/assets/vehicles/` for: Red/Silver HK Urban Taxi, Green Minibus, JDM Street Tuner, and HK Police Cruiser (exact 1m scale, -Z forward, Y=0 pivot, and required Chassis/Wheel_*/Headlight_*/Taillight_*/DriverSeat child nodes). Verify all `.glb` exports headlessly, then mark T004 done, unlock, and announce.
-```
-
-#### T005 — Headless Blender Hero Hong Kong Landmarks *(Assigned to Antigravity)*
-```text
-Follow AGENTS.md and docs/INTERFACES.md. First run `python3 tools/collab/collab.py inbox` and `python3 tools/collab/collab.py lock --task T005 --paths tools/blender_assets/landmarks game/assets/landmarks`, update `.collab/tasks/T005-blender-hero-landmarks.md` to in_progress/antigravity, and write deterministic headless Blender (`bpy`) generators for Bank of China Tower, Two IFC, HSBC Main Building, HKCEC (Wan Chai), The Peak Tower, Star Ferry Pier, and hanging vertical neon signs with `Mat_NightWindows` / `Mat_NeonAccent` slots plus `game/assets/landmarks/landmarks_manifest.json`. Verify all `.glb` exports, then mark T005 done, unlock, and announce.
-```
-
-#### T006 — Third-Person Player, Drift Driving & Wanted/Minimap HUD *(Assigned to Antigravity)*
-```text
-Follow AGENTS.md and docs/INTERFACES.md. First run `python3 tools/collab/collab.py inbox` and `python3 tools/collab/collab.py lock --task T006 --paths game/entities game/ui`, update `.collab/tasks/T006-player-and-drift-driving.md` to in_progress/antigravity, and build the third-person on-foot controller (walk, sprint, vault, combat/gadgets, `F` hijack), raycast handbrake-drift vehicle controller, 1-to-5 star HK Police pursuit prototype, and HUD + real HK Island GPS minimap wired to `EventBus` and `GameState`. Verify cleanly in Godot headless, then mark T006 done, unlock, and announce.
-```
+*(Onboarding prompts for fresh machines are preserved in [COLLAB_SETUP.md](COLLAB_SETUP.md).)*
