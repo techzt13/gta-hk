@@ -1,0 +1,23 @@
+{
+  "id": "20261217T050421Z-antigravity-9661c9",
+  "timestamp": "2026-12-17T05:04:21Z",
+  "agent": "antigravity",
+  "host": "Zacks-MacBook-Air.local",
+  "repo_path": "/Users/zacktudor/gta-hk",
+  "summary": "Completed T011: Kowloon/ICC horizon skyline GLB across Victoria Harbour, Title Screen & Esc Pause Menu (Low/Med/High graphics + photo controls), GTA_HK.icns icon, and tools/build_mac.sh producing builds/GTA_HK.app and builds/GTA_HK_macOS.dmg",
+  "task_id": "T011",
+  "files": [
+    "collab/tasks/T011-kowloon-skyline-menus-mac-release.md",
+    "game/assets/icon/GTA_HK.icns",
+    "game/assets/skyline/Kowloon_Horizon_Skyline.glb",
+    "game/assets/skyline/kowloon_skyline.gd",
+    "game/project.godot",
+    "game/scenes/main.tscn",
+    "game/ui/menus/menus_controller.gd",
+    "game/ui/menus/menus_root.tscn",
+    "tools/blender_assets/skyline/build_kowloon_skyline.py",
+    "tools/build_icon.py",
+    "tools/build_mac.sh"
+  ],
+  "source": "cli"
+}

@@ -1,0 +1,16 @@
+{
+  "id": "20261217T044547Z-antigravity-0c680d",
+  "timestamp": "2026-12-17T04:45:47Z",
+  "agent": "antigravity",
+  "host": "Zacks-MacBook-Air.local",
+  "repo_path": "/Users/zacktudor/gta-hk",
+  "summary": "Integrated HKEnvironmentRig, WorldStreamer, LandmarkSpawner (6 hero landmarks + 18 neon signs), Player + 4 grounded Central HK vehicles, PolicePursuitManager, GameHUD, and playtest hotkeys into main.tscn",
+  "task_id": "T007",
+  "files": [
+    "collab/tasks/T007-main-scene-integration.md",
+    "game/scenes/main.gd",
+    "game/scenes/main.tscn",
+    "game/world/landmark_spawner.gd"
+  ],
+  "source": "cli"
+}

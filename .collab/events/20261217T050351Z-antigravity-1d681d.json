@@ -1,0 +1,14 @@
+{
+  "id": "20261217T050351Z-antigravity-1d681d",
+  "timestamp": "2026-12-17T05:03:51Z",
+  "agent": "antigravity",
+  "host": "Zacks-MacBook-Air.local",
+  "repo_path": "/Users/zacktudor/gta-hk",
+  "summary": "Antigravity updated 2 file(s) (task: Follow AGENTS.md, docs/INTERFACES.md, and .collab/tasks/T011-kowloon-skyline-menus-mac-release.md. Check `collab.py i...)",
+  "task_id": "",
+  "files": [
+    "game/export_presets.cfg",
+    "game/project.godot"
+  ],
+  "source": "agy-hook"
+}

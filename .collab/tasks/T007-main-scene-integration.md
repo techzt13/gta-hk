@@ -1,7 +1,7 @@
 # T007 — Main Scene Integration (Playable GTA HK v1)
 
 - **ID:** T007
-- **Status:** todo
+- **Status:** done
 - **Owner:** antigravity
 - **Track:** A
 - **Paths:** `game/scenes/main.tscn`, `game/scenes/main.gd`, `game/world/landmark_spawner.gd`

@@ -1,7 +1,7 @@
 # T009 — Heists, Safehouse Garage & District Takeover Loop
 
 - **ID:** T009
-- **Status:** todo
+- **Status:** done
 - **Owner:** antigravity
 - **Track:** A
 - **Paths:** `game/systems/heists/`, `game/systems/safehouse/`, `game/ui/heist_overlay.gd`, `game/ui/safehouse_menu.tscn`

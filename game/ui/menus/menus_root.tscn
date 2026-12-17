@@ -1,0 +1,154 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/menus/menus_controller.gd" id="1_menus"]
+
+[node name="MenusRoot" type="CanvasLayer"]
+process_mode = 3
+layer = 20
+script = ExtResource("1_menus")
+
+[node name="TitleScreen" type="PanelContainer" parent="."]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -240.0
+offset_top = -180.0
+offset_right = 240.0
+offset_bottom = 180.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="TitleScreen"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 22
+
+[node name="VBox" type="VBoxContainer" parent="TitleScreen/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="TitleScreen/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+text = "GTA HK"
+
+[node name="SubtitleLabel" type="Label" parent="TitleScreen/Margin/VBox"]
+layout_mode = 2
+horizontal_alignment = 1
+text = "REAL HONG KONG ISLAND • APPLE SILICON METAL 3"
+
+[node name="PlayButton" type="Button" parent="TitleScreen/Margin/VBox"]
+layout_mode = 2
+text = "Play"
+
+[node name="ContinueButton" type="Button" parent="TitleScreen/Margin/VBox"]
+layout_mode = 2
+text = "Continue"
+
+[node name="GraphicsButton" type="Button" parent="TitleScreen/Margin/VBox"]
+layout_mode = 2
+text = "Graphics Preset: High"
+
+[node name="QuitButton" type="Button" parent="TitleScreen/Margin/VBox"]
+layout_mode = 2
+text = "Quit"
+
+[node name="PauseMenu" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -330.0
+offset_top = -260.0
+offset_right = 330.0
+offset_bottom = 260.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="PauseMenu"]
+layout_mode = 2
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 18
+
+[node name="VBox" type="VBoxContainer" parent="PauseMenu/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="PauseTitle" type="Label" parent="PauseMenu/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+text = "PAUSED — HONG KONG ISLAND"
+
+[node name="ResumeButton" type="Button" parent="PauseMenu/Margin/VBox"]
+layout_mode = 2
+text = "Resume [Esc]"
+
+[node name="ControlsLabel" type="Label" parent="PauseMenu/Margin/VBox"]
+layout_mode = 2
+autowrap_mode = 3
+text = "CONTROLS: WASD Move/Drive | Shift Sprint/Nitro | Space Jump/Vault/Drift | F Hijack | LClick Melee | Q / 1-3 Gadgets | J Heist | G Safehouse | B Radio | M Mute | T/R/K/F5 Playtest"
+
+[node name="GraphicsHeader" type="Label" parent="PauseMenu/Margin/VBox"]
+layout_mode = 2
+text = "GRAPHICS QUALITY"
+
+[node name="GraphicsRow" type="HBoxContainer" parent="PauseMenu/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="LowButton" type="Button" parent="PauseMenu/Margin/VBox/GraphicsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Low"
+
+[node name="MedButton" type="Button" parent="PauseMenu/Margin/VBox/GraphicsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Medium"
+
+[node name="HighButton" type="Button" parent="PauseMenu/Margin/VBox/GraphicsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "High"
+
+[node name="PhotoHeader" type="Label" parent="PauseMenu/Margin/VBox"]
+layout_mode = 2
+text = "TIME & WEATHER PHOTO CONTROLS"
+
+[node name="PhotoRow" type="HBoxContainer" parent="PauseMenu/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="DayButton" type="Button" parent="PauseMenu/Margin/VBox/PhotoRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Day"
+
+[node name="SunsetButton" type="Button" parent="PauseMenu/Margin/VBox/PhotoRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Sunset"
+
+[node name="MidnightButton" type="Button" parent="PauseMenu/Margin/VBox/PhotoRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Rainy Night"
+
+[node name="RainButton" type="Button" parent="PauseMenu/Margin/VBox/PhotoRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Toggle Rain"
+
+[node name="QuitButton" type="Button" parent="PauseMenu/Margin/VBox"]
+layout_mode = 2
+text = "Quit Game"

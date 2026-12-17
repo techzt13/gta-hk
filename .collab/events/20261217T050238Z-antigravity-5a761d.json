@@ -1,0 +1,25 @@
+{
+  "id": "20261217T050238Z-antigravity-5a761d",
+  "timestamp": "2026-12-17T05:02:38Z",
+  "agent": "antigravity",
+  "host": "Zacks-MacBook-Air.local",
+  "repo_path": "/Users/zacktudor/gta-hk",
+  "summary": "Antigravity updated 13 file(s) (task: Follow AGENTS.md, docs/INTERFACES.md, and .collab/tasks/T011-kowloon-skyline-menus-mac-release.md. Check `collab.py i...)",
+  "task_id": "",
+  "files": [
+    "collab/tasks/T011-kowloon-skyline-menus-mac-release.md",
+    "game/assets/icon/GTA_HK.icns",
+    "game/assets/skyline/Kowloon_Horizon_Skyline.glb",
+    "game/assets/skyline/Kowloon_Horizon_Skyline.glb.import",
+    "game/assets/skyline/kowloon_skyline.gd",
+    "game/assets/skyline/kowloon_skyline.gd.uid",
+    "game/scenes/main.tscn",
+    "game/ui/menus/menus_controller.gd",
+    "game/ui/menus/menus_controller.gd.uid",
+    "game/ui/menus/menus_root.tscn",
+    "tools/blender_assets/skyline/build_kowloon_skyline.py",
+    "tools/build_icon.py",
+    "tools/build_mac.sh"
+  ],
+  "source": "agy-hook"
+}

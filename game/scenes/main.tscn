@@ -1,52 +1,83 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scenes/main.gd" id="1_main"]
-
-[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
-sky_horizon_color = Color(0.75, 0.56, 0.42, 1)
-ground_horizon_color = Color(0.42, 0.45, 0.5, 1)
-
-[sub_resource type="Sky" id="Sky_1"]
-sky_material = SubResource("ProceduralSkyMaterial_1")
-
-[sub_resource type="Environment" id="Environment_1"]
-background_mode = 2
-sky = SubResource("Sky_1")
-tonemap_mode = 4
+[ext_resource type="PackedScene" path="res://world/environment/hk_environment_rig.tscn" id="2_env_rig"]
+[ext_resource type="Script" path="res://world/world_streamer.gd" id="3_streamer"]
+[ext_resource type="Script" path="res://world/landmark_spawner.gd" id="4_landmarks"]
+[ext_resource type="PackedScene" path="res://entities/player/player.tscn" id="5_player"]
+[ext_resource type="PackedScene" path="res://entities/vehicles/vehicle_base.tscn" id="6_vehicle"]
+[ext_resource type="Script" path="res://entities/police/police_pursuit_manager.gd" id="7_police"]
+[ext_resource type="PackedScene" path="res://ui/game_hud.tscn" id="8_hud"]
+[ext_resource type="PackedScene" path="res://world/traffic/living_city.tscn" id="9_living"]
+[ext_resource type="PackedScene" path="res://systems/heists/progression_root.tscn" id="10_prog"]
+[ext_resource type="Script" path="res://audio/audio_manager.gd" id="11_audio"]
+[ext_resource type="Script" path="res://assets/skyline/kowloon_skyline.gd" id="12_skyline"]
+[ext_resource type="PackedScene" path="res://ui/menus/menus_root.tscn" id="13_menus"]
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_main")
 
 [node name="EnvironmentRoot" type="Node3D" parent="."]
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="EnvironmentRoot"]
-environment = SubResource("Environment_1")
-
-[node name="SunLight" type="DirectionalLight3D" parent="EnvironmentRoot"]
-transform = Transform3D(0.866025, -0.25, 0.433013, 0, 0.866025, 0.5, -0.5, -0.433013, 0.75, 0, 120, 0)
-shadow_enabled = true
+[node name="HKEnvironmentRig" parent="EnvironmentRoot" instance=ExtResource("2_env_rig")]
 
 [node name="WorldRoot" type="Node3D" parent="."]
 
 [node name="Chunks" type="Node3D" parent="WorldRoot"]
+script = ExtResource("3_streamer")
+target_node_path = NodePath("../../EntitiesRoot/Player")
 
 [node name="Landmarks" type="Node3D" parent="WorldRoot"]
+script = ExtResource("4_landmarks")
 
-[node name="Ocean" type="Node3D" parent="WorldRoot"]
+[node name="KowloonSkyline" type="Node3D" parent="WorldRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1850)
+script = ExtResource("12_skyline")
 
 [node name="EntitiesRoot" type="Node3D" parent="."]
 
 [node name="PlayerSpawn" type="Marker3D" parent="EntitiesRoot"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 123.54, 15, -179.84)
+
+[node name="Player" parent="EntitiesRoot" instance=ExtResource("5_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 123.54, 15, -179.84)
 
 [node name="Vehicles" type="Node3D" parent="EntitiesRoot"]
 
+[node name="HK_Urban_Taxi" parent="EntitiesRoot/Vehicles" instance=ExtResource("6_vehicle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 115, 15, -175)
+vehicle_preset = "taxi"
+
+[node name="JDM_Street_Tuner" parent="EntitiesRoot/Vehicles" instance=ExtResource("6_vehicle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 123, 15, -179)
+vehicle_preset = "tuner"
+
+[node name="Green_Minibus" parent="EntitiesRoot/Vehicles" instance=ExtResource("6_vehicle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 131, 15, -183)
+vehicle_preset = "minibus"
+
+[node name="HK_Police_Cruiser" parent="EntitiesRoot/Vehicles" instance=ExtResource("6_vehicle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 139, 15, -187)
+vehicle_preset = "police"
+is_police = true
+
 [node name="Police" type="Node3D" parent="EntitiesRoot"]
+script = ExtResource("7_police")
 
 [node name="Pedestrians" type="Node3D" parent="EntitiesRoot"]
 
 [node name="OverviewCamera" type="Camera3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.906308, 0.422618, 0, -0.422618, 0.906308, 0, 120, 260)
+visible = false
 far = 8000.0
 
-[node name="UIRoot" type="CanvasLayer" parent="."]
+[node name="LivingCityRoot" parent="." instance=ExtResource("9_living")]
+
+[node name="ProgressionRoot" parent="." instance=ExtResource("10_prog")]
+
+[node name="AudioManager" type="Node" parent="."]
+script = ExtResource("11_audio")
+
+[node name="GameHUD" parent="." instance=ExtResource("8_hud")]
+
+[node name="MenusRoot" parent="." instance=ExtResource("13_menus")]

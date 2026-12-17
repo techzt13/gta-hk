@@ -1,7 +1,7 @@
 # T010 — Procedural Audio, City Radio & Police Dispatch Voices
 
 - **ID:** T010
-- **Status:** todo
+- **Status:** done
 - **Owner:** antigravity
 - **Track:** A
 - **Paths:** `tools/audio/`, `game/audio/`, `game/assets/audio/`

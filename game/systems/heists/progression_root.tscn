@@ -1,0 +1,21 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://systems/heists/progression_root.gd" id="1_prog"]
+[ext_resource type="Script" path="res://systems/heists/heist_manager.gd" id="2_heist"]
+[ext_resource type="Script" path="res://systems/safehouse/safehouse_manager.gd" id="3_safehouse"]
+[ext_resource type="Script" path="res://ui/heist_overlay.gd" id="4_overlay"]
+[ext_resource type="PackedScene" path="res://ui/safehouse_menu.tscn" id="5_menu"]
+
+[node name="ProgressionRoot" type="Node3D"]
+script = ExtResource("1_prog")
+
+[node name="HeistManager" type="Node3D" parent="."]
+script = ExtResource("2_heist")
+
+[node name="SafehouseManager" type="Node3D" parent="."]
+script = ExtResource("3_safehouse")
+
+[node name="HeistOverlay" type="CanvasLayer" parent="."]
+script = ExtResource("4_overlay")
+
+[node name="SafehouseMenu" parent="." instance=ExtResource("5_menu")]

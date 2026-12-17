@@ -1,0 +1,25 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://world/traffic/living_city.gd" id="1_living"]
+[ext_resource type="Script" path="res://world/traffic/traffic_manager.gd" id="2_traffic"]
+[ext_resource type="Script" path="res://world/traffic/hk_tram.gd" id="3_tram"]
+[ext_resource type="Script" path="res://entities/pedestrians/pedestrian_manager.gd" id="4_peds"]
+
+[node name="LivingCityRoot" type="Node3D"]
+script = ExtResource("1_living")
+
+[node name="TrafficManager" type="Node3D" parent="."]
+script = ExtResource("2_traffic")
+
+[node name="HKTram_Eastbound" type="Node3D" parent="."]
+script = ExtResource("3_tram")
+start_progress = 0.25
+
+[node name="HKTram_Westbound" type="Node3D" parent="."]
+script = ExtResource("3_tram")
+start_progress = 0.65
+reverse_direction = true
+livery_color = Color(0.62, 0.14, 0.16, 1)
+
+[node name="PedestrianManager" type="Node3D" parent="."]
+script = ExtResource("4_peds")

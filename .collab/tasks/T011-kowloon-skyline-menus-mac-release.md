@@ -1,7 +1,7 @@
 # T011 — Kowloon Horizon Skyline, Menus & macOS .app/.dmg Release
 
 - **ID:** T011
-- **Status:** todo
+- **Status:** done
 - **Owner:** antigravity
 - **Track:** A
 - **Paths:** `tools/blender_assets/skyline/`, `game/assets/skyline/`, `game/ui/menus/`, `tools/build_mac.sh`

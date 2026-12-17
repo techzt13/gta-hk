@@ -1,7 +1,7 @@
 # T008 — Living City: OSM Traffic, North Shore Trams & Pedestrians
 
 - **ID:** T008
-- **Status:** todo
+- **Status:** done
 - **Owner:** antigravity
 - **Track:** A
 - **Paths:** `game/world/traffic/`, `game/entities/pedestrians/`
