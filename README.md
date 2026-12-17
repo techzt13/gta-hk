@@ -59,3 +59,4 @@ gta-hk/
 - [**Hong Kong Map Specification**](docs/HONG_KONG_MAP_SPEC.md) — Real Hong Kong Island geography, data sources, projection math, chunk streaming, and hero landmarks.
 - [**Technical Architecture**](docs/TECHNICAL_ARCHITECTURE.md) — Godot 4 Forward+ Metal 3 look-dev stack (AgX, SSR, SSAO, SDFGI, parallax interiors, harbour water) and macOS packaging.
 - [**Development Roadmap**](docs/ROADMAP.md) — Step-by-step build milestones and verification gates.
+<!-- sync test -->
