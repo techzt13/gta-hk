@@ -1,0 +1,60 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://world/environment/lookdev_showcase.gd" id="1_showcase"]
+[ext_resource type="PackedScene" path="res://world/environment/hk_environment_rig.tscn" id="2_rig"]
+[ext_resource type="Material" path="res://world/environment/materials/mat_wet_asphalt.tres" id="3_asphalt"]
+[ext_resource type="Material" path="res://world/environment/materials/mat_parallax_skyscraper.tres" id="4_parallax"]
+[ext_resource type="Material" path="res://world/environment/materials/mat_hk_neon_sign.tres" id="5_neon"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_road"]
+material = ExtResource("3_asphalt")
+size = Vector3(14, 0.3, 80)
+
+[sub_resource type="BoxMesh" id="BoxMesh_tower"]
+material = ExtResource("4_parallax")
+size = Vector3(24, 90, 24)
+
+[sub_resource type="QuadMesh" id="QuadMesh_neon"]
+material = ExtResource("5_neon")
+size = Vector2(2.4, 6.0)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_road"]
+size = Vector3(14, 0.3, 80)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tower"]
+size = Vector3(24, 90, 24)
+
+[node name="LookDevShowcase" type="Node3D"]
+script = ExtResource("1_showcase")
+
+[node name="HKEnvironmentRig" parent="." instance=ExtResource("2_rig")]
+
+[node name="RoadStrip" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+mesh = SubResource("BoxMesh_road")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="RoadStrip"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="RoadStrip/StaticBody3D"]
+shape = SubResource("BoxShape3D_road")
+
+[node name="SkyscraperSample" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 45, -18)
+mesh = SubResource("BoxMesh_tower")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="SkyscraperSample"]
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SkyscraperSample/StaticBody3D"]
+shape = SubResource("BoxShape3D_tower")
+
+[node name="NeonSignSample" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, 7.0, -10.0)
+mesh = SubResource("QuadMesh_neon")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(0.92, -0.08, 0.38, 0, 0.978, 0.21, -0.39, -0.19, 0.9, 12, 8.5, 22)
+far = 4000.0

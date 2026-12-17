@@ -1,8 +1,8 @@
 # T004 — Headless Blender Hong Kong Vehicle Fleet
 
 - **ID:** T004
-- **Status:** todo
-- **Owner:** unassigned
+- **Status:** done
+- **Owner:** codex
 - **Track:** B
 - **Paths:** `tools/blender_assets/vehicles/`, `game/assets/vehicles/`
 

@@ -1,0 +1,52 @@
+[gd_resource type="Environment" load_steps=3 format=3]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_hk"]
+sky_top_color = Color(0.14, 0.25, 0.45, 1)
+sky_horizon_color = Color(0.76, 0.54, 0.40, 1)
+ground_bottom_color = Color(0.06, 0.08, 0.12, 1)
+ground_horizon_color = Color(0.32, 0.34, 0.40, 1)
+sun_angle_max = 32.0
+sun_curve = 0.12
+
+[sub_resource type="Sky" id="Sky_hk"]
+sky_material = SubResource("ProceduralSkyMaterial_hk")
+
+[resource]
+background_mode = 2
+sky = SubResource("Sky_hk")
+ambient_light_source = 3
+ambient_light_sky_contribution = 0.75
+ambient_light_energy = 0.85
+reflected_light_source = 2
+tonemap_mode = 4
+tonemap_exposure = 1.0
+tonemap_white = 6.0
+ssr_enabled = true
+ssr_max_steps = 48
+ssr_fade_in = 0.15
+ssr_fade_out = 2.0
+ssr_depth_tolerance = 0.2
+ssao_enabled = true
+ssao_radius = 1.2
+ssao_intensity = 1.6
+ssao_power = 1.5
+ssao_detail = 0.5
+sdfgi_enabled = true
+sdfgi_use_occlusion = true
+sdfgi_cascades = 4
+sdfgi_min_cell_size = 0.4
+sdfgi_energy = 0.85
+glow_enabled = true
+glow_intensity = 0.65
+glow_strength = 0.9
+glow_bloom = 0.15
+glow_blend_mode = 1
+glow_hdr_threshold = 1.05
+fog_enabled = true
+fog_light_color = Color(0.58, 0.54, 0.52, 1)
+fog_density = 0.00022
+fog_aerial_perspective = 0.65
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.0025
+volumetric_fog_albedo = Color(0.68, 0.64, 0.62, 1)
+volumetric_fog_length = 450.0

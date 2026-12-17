@@ -1,0 +1,71 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://world/environment/time_of_day_controller.gd" id="1_tod"]
+[ext_resource type="Environment" path="res://world/environment/hk_world_environment.tres" id="2_env"]
+[ext_resource type="Material" path="res://world/environment/materials/mat_victoria_harbour_water.tres" id="3_water_mat"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_harbour"]
+material = ExtResource("3_water_mat")
+size = Vector2(24000, 24000)
+subdivide_width = 160
+subdivide_depth = 160
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_water"]
+size = Vector3(24000, 0.5, 24000)
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_rain"]
+emission_shape = 3
+emission_box_extents = Vector3(32, 2, 32)
+direction = Vector3(0.08, -1, 0.04)
+spread = 4.0
+initial_velocity_min = 24.0
+initial_velocity_max = 32.0
+gravity = Vector3(0, -9.8, 0)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_raindrop"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.75, 0.84, 0.96, 0.38)
+billboard_mode = 2
+
+[sub_resource type="QuadMesh" id="QuadMesh_raindrop"]
+material = SubResource("StandardMaterial3D_raindrop")
+size = Vector2(0.025, 0.85)
+
+[node name="HKEnvironmentRig" type="Node3D"]
+script = ExtResource("1_tod")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = ExtResource("2_env")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.25, 0.433013, 0, 0.866025, 0.5, -0.5, -0.433013, 0.75, 0, 120, 0)
+shadow_enabled = true
+directional_shadow_max_distance = 650.0
+
+[node name="MoonLight" type="DirectionalLight3D" parent="."]
+visible = false
+light_color = Color(0.55, 0.7, 0.98, 1)
+light_energy = 0.4
+directional_shadow_max_distance = 450.0
+
+[node name="VictoriaHarbourOcean" type="MeshInstance3D" parent="."]
+mesh = SubResource("PlaneMesh_harbour")
+
+[node name="WaterBody" type="StaticBody3D" parent="VictoriaHarbourOcean"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)
+collision_layer = 4
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="VictoriaHarbourOcean/WaterBody"]
+shape = SubResource("BoxShape3D_water")
+
+[node name="RainParticles" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 26, 0)
+visible = false
+emitting = false
+amount = 900
+lifetime = 1.15
+visibility_aabb = AABB(-35, -35, -35, 70, 45, 70)
+process_material = SubResource("ParticleProcessMaterial_rain")
+draw_pass_1 = SubResource("QuadMesh_raindrop")

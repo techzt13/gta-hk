@@ -1,0 +1,26 @@
+{
+  "id": "20261217T035647Z-antigravity-3fe1c2",
+  "timestamp": "2026-12-17T03:56:47Z",
+  "agent": "antigravity",
+  "host": "Zacks-MacBook-Air.local",
+  "repo_path": "/Users/zacktudor/gta-hk",
+  "summary": "Built real HK Island geospatial map pipeline (Terrarium DEM + OSM roads/trams/coastline + CSDI buildings), generated LOD0/LOD1/LOD2 GLB chunks, chunk_manifest.json, traffic_graph.json, and WorldStreamer",
+  "task_id": "T002",
+  "files": [
+    "collab/tasks/T002-hk-map-pipeline.md",
+    "game/world/chunk_manifest.json",
+    "game/world/traffic_graph.json",
+    "game/world/world_preview.tscn",
+    "game/world/world_streamer.gd",
+    "tools/map_pipeline/README.md",
+    "tools/map_pipeline/build_hk_map.py",
+    "tools/map_pipeline/config.py",
+    "tools/map_pipeline/dem.py",
+    "tools/map_pipeline/fetch_csdi.py",
+    "tools/map_pipeline/fetch_osm.py",
+    "tools/map_pipeline/mesh_builder.py",
+    "tools/map_pipeline/projection.py",
+    "tools/map_pipeline/traffic_graph.py"
+  ],
+  "source": "cli"
+}

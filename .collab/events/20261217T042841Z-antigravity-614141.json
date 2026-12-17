@@ -1,0 +1,26 @@
+{
+  "id": "20261217T042841Z-antigravity-614141",
+  "timestamp": "2026-12-17T04:28:41Z",
+  "agent": "antigravity",
+  "host": "Zacks-MacBook-Air.local",
+  "repo_path": "/Users/zacktudor/gta-hk",
+  "summary": "Implemented TimeOfDayController (Day/Sunset/Night + rain wetness), AgX/SSR/SSAO/SDFGI WorldEnvironment rig, and 4 custom HK .gdshader files (water, parallax interiors, wet asphalt, neon signs)",
+  "task_id": "T003",
+  "files": [
+    "collab/tasks/T003-lookdev-day-night-shaders.md",
+    "game/shaders/hk_neon_sign.gdshader",
+    "game/shaders/parallax_interior.gdshader",
+    "game/shaders/victoria_harbour_water.gdshader",
+    "game/shaders/wet_asphalt.gdshader",
+    "game/world/environment/hk_environment_rig.tscn",
+    "game/world/environment/hk_world_environment.tres",
+    "game/world/environment/lookdev_showcase.gd",
+    "game/world/environment/lookdev_showcase.tscn",
+    "game/world/environment/materials/mat_hk_neon_sign.tres",
+    "game/world/environment/materials/mat_parallax_skyscraper.tres",
+    "game/world/environment/materials/mat_victoria_harbour_water.tres",
+    "game/world/environment/materials/mat_wet_asphalt.tres",
+    "game/world/environment/time_of_day_controller.gd"
+  ],
+  "source": "cli"
+}

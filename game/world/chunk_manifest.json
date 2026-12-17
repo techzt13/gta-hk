@@ -1,0 +1,1697 @@
+{
+  "origin_lat": 22.281,
+  "origin_lon": 114.158,
+  "chunk_size_m": 500,
+  "chunks": [
+    {
+      "id": "chunk_-5_-2",
+      "cx": -5,
+      "cz": -2,
+      "mesh_origin": [
+        -2500.0,
+        0.0,
+        -1000.0
+      ],
+      "bounds_min": [
+        -2500.0,
+        -4.0,
+        -1000.0
+      ],
+      "bounds_max": [
+        -2000.0,
+        128.6,
+        -500.0
+      ],
+      "district": "Sai Ying Pun",
+      "lods": {
+        "0": "res://world/chunks/chunk_-5_-2_lod0.glb",
+        "1": "res://world/chunks/chunk_-5_-2_lod1.glb",
+        "2": "res://world/chunks/chunk_-5_-2_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_-5_-1",
+      "cx": -5,
+      "cz": -1,
+      "mesh_origin": [
+        -2500.0,
+        0.0,
+        -500.0
+      ],
+      "bounds_min": [
+        -2500.0,
+        -4.0,
+        -500.0
+      ],
+      "bounds_max": [
+        -2000.0,
+        193.77,
+        0.0
+      ],
+      "district": "Sai Ying Pun",
+      "lods": {
+        "0": "res://world/chunks/chunk_-5_-1_lod0.glb",
+        "1": "res://world/chunks/chunk_-5_-1_lod1.glb",
+        "2": "res://world/chunks/chunk_-5_-1_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_-5_0",
+      "cx": -5,
+      "cz": 0,
+      "mesh_origin": [
+        -2500.0,
+        0.0,
+        0.0
+      ],
+      "bounds_min": [
+        -2500.0,
+        -4.0,
+        0.0
+      ],
+      "bounds_max": [
+        -2000.0,
+        316.57,
+        500.0
+      ],
+      "district": "Kennedy Town",
+      "lods": {
+        "0": "res://world/chunks/chunk_-5_0_lod0.glb",
+        "1": "res://world/chunks/chunk_-5_0_lod1.glb",
+        "2": "res://world/chunks/chunk_-5_0_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_-5_1",
+      "cx": -5,
+      "cz": 1,
+      "mesh_origin": [
+        -2500.0,
+        0.0,
+        500.0
+      ],
+      "bounds_min": [
+        -2500.0,
+        -4.0,
+        500.0
+      ],
+      "bounds_max": [
+        -2000.0,
+        476.21,
+        1000.0
+      ],
+      "district": "Victoria Peak",
+      "lods": {
+        "0": "res://world/chunks/chunk_-5_1_lod0.glb",
+        "1": "res://world/chunks/chunk_-5_1_lod1.glb",
+        "2": "res://world/chunks/chunk_-5_1_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_-5_2",
+      "cx": -5,
+      "cz": 2,
+      "mesh_origin": [
+        -2500.0,
+        0.0,
+        1000.0
+      ],
+      "bounds_min": [
+        -2500.0,
+        -4.0,
+        1000.0
+      ],
+      "bounds_max": [
+        -2000.0,
+        468.89,
+        1500.0
+      ],
+      "district": "Victoria Peak",
+      "lods": {
+        "0": "res://world/chunks/chunk_-5_2_lod0.glb",
+        "1": "res://world/chunks/chunk_-5_2_lod1.glb",
+        "2": "res://world/chunks/chunk_-5_2_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_-4_-2",
+      "cx": -4,
+      "cz": -2,
+      "mesh_origin": [
+        -2000.0,
+        0.0,
+        -1000.0
+      ],
+      "bounds_min": [
+        -2000.0,
+        -4.0,
+        -1000.0
+      ],
+      "bounds_max": [
+        -1500.0,
+        163.6,
+        -500.0
+      ],
+      "district": "Sai Ying Pun",
+      "lods": {
+        "0": "res://world/chunks/chunk_-4_-2_lod0.glb",
+        "1": "res://world/chunks/chunk_-4_-2_lod1.glb",
+        "2": "res://world/chunks/chunk_-4_-2_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_-4_-1",
+      "cx": -4,
+      "cz": -1,
+      "mesh_origin": [
+        -2000.0,
+        0.0,
+        -500.0
+      ],
+      "bounds_min": [
+        -2000.0,
+        -4.0,
+        -500.0
+      ],
+      "bounds_max": [
+        -1500.0,
+        231.8,
+        0.0
+      ],
+      "district": "Sai Ying Pun",
+      "lods": {
+        "0": "res://world/chunks/chunk_-4_-1_lod0.glb",
+        "1": "res://world/chunks/chunk_-4_-1_lod1.glb",
+        "2": "res://world/chunks/chunk_-4_-1_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_-4_0",
+      "cx": -4,
+      "cz": 0,
+      "mesh_origin": [
+        -2000.0,
+        0.0,
+        0.0
+      ],
+      "bounds_min": [
+        -2000.0,
+        -4.0,
+        0.0
+      ],
+      "bounds_max": [
+        -1500.0,
+        473.59,
+        500.0
+      ],
+      "district": "Sai Ying Pun",
+      "lods": {
+        "0": "res://world/chunks/chunk_-4_0_lod0.glb",
+        "1": "res://world/chunks/chunk_-4_0_lod1.glb",
+        "2": "res://world/chunks/chunk_-4_0_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_-4_1",
+      "cx": -4,
+      "cz": 1,
+      "mesh_origin": [
+        -2000.0,
+        0.0,
+        500.0
+      ],
+      "bounds_min": [
+        -2000.0,
+        -4.0,
+        500.0
+      ],
+      "bounds_max": [
+        -1500.0,
+        529.9,
+        1000.0
+      ],
+      "district": "Victoria Peak",
+      "lods": {
+        "0": "res://world/chunks/chunk_-4_1_lod0.glb",
+        "1": "res://world/chunks/chunk_-4_1_lod1.glb",
+        "2": "res://world/chunks/chunk_-4_1_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_-4_2",
+      "cx": -4,
+      "cz": 2,
+      "mesh_origin": [
+        -2000.0,
+        0.0,
+        1000.0
+      ],
+      "bounds_min": [
+        -2000.0,
+        -4.0,
+        1000.0
+      ],
+      "bounds_max": [
+        -1500.0,
+        398.97,
+        1500.0
+      ],
+      "district": "Victoria Peak",
+      "lods": {
+        "0": "res://world/chunks/chunk_-4_2_lod0.glb",
+        "1": "res://world/chunks/chunk_-4_2_lod1.glb",
+        "2": "res://world/chunks/chunk_-4_2_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_-3_-2",
+      "cx": -3,
+      "cz": -2,
+      "mesh_origin": [
+        -1500.0,
+        0.0,
+        -1000.0
+      ],
+      "bounds_min": [
+        -1500.0,
+        -4.0,
+        -1000.0
+      ],
+      "bounds_max": [
+        -1000.0,
+        159.6,
+        -500.0
+      ],
+      "district": "Sai Ying Pun",
+      "lods": {
+        "0": "res://world/chunks/chunk_-3_-2_lod0.glb",
+        "1": "res://world/chunks/chunk_-3_-2_lod1.glb",
+        "2": "res://world/chunks/chunk_-3_-2_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_-3_-1",
+      "cx": -3,
+      "cz": -1,
+      "mesh_origin": [
+        -1500.0,
+        0.0,
+        -500.0
+      ],
+      "bounds_min": [
+        -1500.0,
+        -4.0,
+        -500.0
+      ],
+      "bounds_max": [
+        -1000.0,
+        320.4,
+        0.0
+      ],
+      "district": "Sai Ying Pun",
+      "lods": {
+        "0": "res://world/chunks/chunk_-3_-1_lod0.glb",
+        "1": "res://world/chunks/chunk_-3_-1_lod1.glb",
+        "2": "res://world/chunks/chunk_-3_-1_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_-3_0",
+      "cx": -3,
+      "cz": 0,
+      "mesh_origin": [
+        -1500.0,
+        0.0,
+        0.0
+      ],
+      "bounds_min": [
+        -1500.0,
+        -4.0,
+        0.0
+      ],
+      "bounds_max": [
+        -1000.0,
+        530.73,
+        500.0
+      ],
+      "district": "Mid-Levels",
+      "lods": {
+        "0": "res://world/chunks/chunk_-3_0_lod0.glb",
+        "1": "res://world/chunks/chunk_-3_0_lod1.glb",
+        "2": "res://world/chunks/chunk_-3_0_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_-3_1",
+      "cx": -3,
+      "cz": 1,
+      "mesh_origin": [
+        -1500.0,
+        0.0,
+        500.0
+      ],
+      "bounds_min": [
+        -1500.0,
+        -4.0,
+        500.0
+      ],
+      "bounds_max": [
+        -1000.0,
+        561.41,
+        1000.0
+      ],
+      "district": "Victoria Peak",
+      "lods": {
+        "0": "res://world/chunks/chunk_-3_1_lod0.glb",
+        "1": "res://world/chunks/chunk_-3_1_lod1.glb",
+        "2": "res://world/chunks/chunk_-3_1_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_-3_2",
+      "cx": -3,
+      "cz": 2,
+      "mesh_origin": [
+        -1500.0,
+        0.0,
+        1000.0
+      ],
+      "bounds_min": [
+        -1500.0,
+        -4.0,
+        1000.0
+      ],
+      "bounds_max": [
+        -1000.0,
+        456.7,
+        1500.0
+      ],
+      "district": "Victoria Peak",
+      "lods": {
+        "0": "res://world/chunks/chunk_-3_2_lod0.glb",
+        "1": "res://world/chunks/chunk_-3_2_lod1.glb",
+        "2": "res://world/chunks/chunk_-3_2_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_-2_-2",
+      "cx": -2,
+      "cz": -2,
+      "mesh_origin": [
+        -1000.0,
+        0.0,
+        -1000.0
+      ],
+      "bounds_min": [
+        -1000.0,
+        -4.0,
+        -1000.0
+      ],
+      "bounds_max": [
+        -500.0,
+        204.9,
+        -500.0
+      ],
+      "district": "Sheung Wan",
+      "lods": {
+        "0": "res://world/chunks/chunk_-2_-2_lod0.glb",
+        "1": "res://world/chunks/chunk_-2_-2_lod1.glb",
+        "2": "res://world/chunks/chunk_-2_-2_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_-2_-1",
+      "cx": -2,
+      "cz": -1,
+      "mesh_origin": [
+        -1000.0,
+        0.0,
+        -500.0
+      ],
+      "bounds_min": [
+        -1000.0,
+        -4.0,
+        -500.0
+      ],
+      "bounds_max": [
+        -500.0,
+        267.7,
+        0.0
+      ],
+      "district": "Sheung Wan",
+      "lods": {
+        "0": "res://world/chunks/chunk_-2_-1_lod0.glb",
+        "1": "res://world/chunks/chunk_-2_-1_lod1.glb",
+        "2": "res://world/chunks/chunk_-2_-1_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_-2_0",
+      "cx": -2,
+      "cz": 0,
+      "mesh_origin": [
+        -1000.0,
+        0.0,
+        0.0
+      ],
+      "bounds_min": [
+        -1000.0,
+        -4.0,
+        0.0
+      ],
+      "bounds_max": [
+        -500.0,
+        409.38,
+        500.0
+      ],
+      "district": "Mid-Levels",
+      "lods": {
+        "0": "res://world/chunks/chunk_-2_0_lod0.glb",
+        "1": "res://world/chunks/chunk_-2_0_lod1.glb",
+        "2": "res://world/chunks/chunk_-2_0_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_-2_1",
+      "cx": -2,
+      "cz": 1,
+      "mesh_origin": [
+        -1000.0,
+        0.0,
+        500.0
+      ],
+      "bounds_min": [
+        -1000.0,
+        -4.0,
+        500.0
+      ],
+      "bounds_max": [
+        -500.0,
+        466.88,
+        1000.0
+      ],
+      "district": "Mid-Levels",
+      "lods": {
+        "0": "res://world/chunks/chunk_-2_1_lod0.glb",
+        "1": "res://world/chunks/chunk_-2_1_lod1.glb",
+        "2": "res://world/chunks/chunk_-2_1_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_-2_2",
+      "cx": -2,
+      "cz": 2,
+      "mesh_origin": [
+        -1000.0,
+        0.0,
+        1000.0
+      ],
+      "bounds_min": [
+        -1000.0,
+        -4.0,
+        1000.0
+      ],
+      "bounds_max": [
+        -500.0,
+        485.93,
+        1500.0
+      ],
+      "district": "Victoria Peak",
+      "lods": {
+        "0": "res://world/chunks/chunk_-2_2_lod0.glb",
+        "1": "res://world/chunks/chunk_-2_2_lod1.glb",
+        "2": "res://world/chunks/chunk_-2_2_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_-1_-2",
+      "cx": -1,
+      "cz": -2,
+      "mesh_origin": [
+        -500.0,
+        0.0,
+        -1000.0
+      ],
+      "bounds_min": [
+        -500.0,
+        -4.0,
+        -1000.0
+      ],
+      "bounds_max": [
+        0.0,
+        210.2,
+        -500.0
+      ],
+      "district": "Sheung Wan",
+      "lods": {
+        "0": "res://world/chunks/chunk_-1_-2_lod0.glb",
+        "1": "res://world/chunks/chunk_-1_-2_lod1.glb",
+        "2": "res://world/chunks/chunk_-1_-2_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_-1_-1",
+      "cx": -1,
+      "cz": -1,
+      "mesh_origin": [
+        -500.0,
+        0.0,
+        -500.0
+      ],
+      "bounds_min": [
+        -500.0,
+        -4.0,
+        -500.0
+      ],
+      "bounds_max": [
+        0.0,
+        299.6,
+        0.0
+      ],
+      "district": "Central",
+      "lods": {
+        "0": "res://world/chunks/chunk_-1_-1_lod0.glb",
+        "1": "res://world/chunks/chunk_-1_-1_lod1.glb",
+        "2": "res://world/chunks/chunk_-1_-1_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_-1_0",
+      "cx": -1,
+      "cz": 0,
+      "mesh_origin": [
+        -500.0,
+        0.0,
+        0.0
+      ],
+      "bounds_min": [
+        -500.0,
+        -4.0,
+        0.0
+      ],
+      "bounds_max": [
+        0.0,
+        243.34,
+        500.0
+      ],
+      "district": "Central",
+      "lods": {
+        "0": "res://world/chunks/chunk_-1_0_lod0.glb",
+        "1": "res://world/chunks/chunk_-1_0_lod1.glb",
+        "2": "res://world/chunks/chunk_-1_0_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_-1_1",
+      "cx": -1,
+      "cz": 1,
+      "mesh_origin": [
+        -500.0,
+        0.0,
+        500.0
+      ],
+      "bounds_min": [
+        -500.0,
+        -4.0,
+        500.0
+      ],
+      "bounds_max": [
+        0.0,
+        365.5,
+        1000.0
+      ],
+      "district": "Mid-Levels",
+      "lods": {
+        "0": "res://world/chunks/chunk_-1_1_lod0.glb",
+        "1": "res://world/chunks/chunk_-1_1_lod1.glb",
+        "2": "res://world/chunks/chunk_-1_1_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_-1_2",
+      "cx": -1,
+      "cz": 2,
+      "mesh_origin": [
+        -500.0,
+        0.0,
+        1000.0
+      ],
+      "bounds_min": [
+        -500.0,
+        -4.0,
+        1000.0
+      ],
+      "bounds_max": [
+        0.0,
+        491.7,
+        1500.0
+      ],
+      "district": "Victoria Peak",
+      "lods": {
+        "0": "res://world/chunks/chunk_-1_2_lod0.glb",
+        "1": "res://world/chunks/chunk_-1_2_lod1.glb",
+        "2": "res://world/chunks/chunk_-1_2_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_0_-2",
+      "cx": 0,
+      "cz": -2,
+      "mesh_origin": [
+        0.0,
+        0.0,
+        -1000.0
+      ],
+      "bounds_min": [
+        0.0,
+        -4.0,
+        -1000.0
+      ],
+      "bounds_max": [
+        500.0,
+        56.95,
+        -500.0
+      ],
+      "district": "Central",
+      "lods": {
+        "0": "res://world/chunks/chunk_0_-2_lod0.glb",
+        "1": "res://world/chunks/chunk_0_-2_lod1.glb",
+        "2": "res://world/chunks/chunk_0_-2_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_0_-1",
+      "cx": 0,
+      "cz": -1,
+      "mesh_origin": [
+        0.0,
+        0.0,
+        -500.0
+      ],
+      "bounds_min": [
+        0.0,
+        -4.0,
+        -500.0
+      ],
+      "bounds_max": [
+        500.0,
+        408.2,
+        0.0
+      ],
+      "district": "Central",
+      "lods": {
+        "0": "res://world/chunks/chunk_0_-1_lod0.glb",
+        "1": "res://world/chunks/chunk_0_-1_lod1.glb",
+        "2": "res://world/chunks/chunk_0_-1_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_0_0",
+      "cx": 0,
+      "cz": 0,
+      "mesh_origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_min": [
+        0.0,
+        -4.0,
+        0.0
+      ],
+      "bounds_max": [
+        500.0,
+        310.3,
+        500.0
+      ],
+      "district": "Central",
+      "lods": {
+        "0": "res://world/chunks/chunk_0_0_lod0.glb",
+        "1": "res://world/chunks/chunk_0_0_lod1.glb",
+        "2": "res://world/chunks/chunk_0_0_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_0_1",
+      "cx": 0,
+      "cz": 1,
+      "mesh_origin": [
+        0.0,
+        0.0,
+        500.0
+      ],
+      "bounds_min": [
+        0.0,
+        -4.0,
+        500.0
+      ],
+      "bounds_max": [
+        500.0,
+        305.3,
+        1000.0
+      ],
+      "district": "Admiralty",
+      "lods": {
+        "0": "res://world/chunks/chunk_0_1_lod0.glb",
+        "1": "res://world/chunks/chunk_0_1_lod1.glb",
+        "2": "res://world/chunks/chunk_0_1_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_0_2",
+      "cx": 0,
+      "cz": 2,
+      "mesh_origin": [
+        0.0,
+        0.0,
+        1000.0
+      ],
+      "bounds_min": [
+        0.0,
+        -4.0,
+        1000.0
+      ],
+      "bounds_max": [
+        500.0,
+        479.8,
+        1500.0
+      ],
+      "district": "Admiralty",
+      "lods": {
+        "0": "res://world/chunks/chunk_0_2_lod0.glb",
+        "1": "res://world/chunks/chunk_0_2_lod1.glb",
+        "2": "res://world/chunks/chunk_0_2_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_1_-2",
+      "cx": 1,
+      "cz": -2,
+      "mesh_origin": [
+        500.0,
+        0.0,
+        -1000.0
+      ],
+      "bounds_min": [
+        500.0,
+        -4.0,
+        -1000.0
+      ],
+      "bounds_max": [
+        1000.0,
+        5.0,
+        -500.0
+      ],
+      "district": "Admiralty",
+      "lods": {
+        "0": "res://world/chunks/chunk_1_-2_lod0.glb",
+        "1": "res://world/chunks/chunk_1_-2_lod1.glb",
+        "2": "res://world/chunks/chunk_1_-2_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_1_-1",
+      "cx": 1,
+      "cz": -1,
+      "mesh_origin": [
+        500.0,
+        0.0,
+        -500.0
+      ],
+      "bounds_min": [
+        500.0,
+        -4.0,
+        -500.0
+      ],
+      "bounds_max": [
+        1000.0,
+        105.9,
+        0.0
+      ],
+      "district": "Admiralty",
+      "lods": {
+        "0": "res://world/chunks/chunk_1_-1_lod0.glb",
+        "1": "res://world/chunks/chunk_1_-1_lod1.glb",
+        "2": "res://world/chunks/chunk_1_-1_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_1_0",
+      "cx": 1,
+      "cz": 0,
+      "mesh_origin": [
+        500.0,
+        0.0,
+        0.0
+      ],
+      "bounds_min": [
+        500.0,
+        -4.0,
+        0.0
+      ],
+      "bounds_max": [
+        1000.0,
+        223.5,
+        500.0
+      ],
+      "district": "Admiralty",
+      "lods": {
+        "0": "res://world/chunks/chunk_1_0_lod0.glb",
+        "1": "res://world/chunks/chunk_1_0_lod1.glb",
+        "2": "res://world/chunks/chunk_1_0_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_1_1",
+      "cx": 1,
+      "cz": 1,
+      "mesh_origin": [
+        500.0,
+        0.0,
+        500.0
+      ],
+      "bounds_min": [
+        500.0,
+        -4.0,
+        500.0
+      ],
+      "bounds_max": [
+        1000.0,
+        266.4,
+        1000.0
+      ],
+      "district": "Admiralty",
+      "lods": {
+        "0": "res://world/chunks/chunk_1_1_lod0.glb",
+        "1": "res://world/chunks/chunk_1_1_lod1.glb",
+        "2": "res://world/chunks/chunk_1_1_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_1_2",
+      "cx": 1,
+      "cz": 2,
+      "mesh_origin": [
+        500.0,
+        0.0,
+        1000.0
+      ],
+      "bounds_min": [
+        500.0,
+        -4.0,
+        1000.0
+      ],
+      "bounds_max": [
+        1000.0,
+        338.6,
+        1500.0
+      ],
+      "district": "Admiralty",
+      "lods": {
+        "0": "res://world/chunks/chunk_1_2_lod0.glb",
+        "1": "res://world/chunks/chunk_1_2_lod1.glb",
+        "2": "res://world/chunks/chunk_1_2_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_2_-2",
+      "cx": 2,
+      "cz": -2,
+      "mesh_origin": [
+        1000.0,
+        0.0,
+        -1000.0
+      ],
+      "bounds_min": [
+        1000.0,
+        -4.0,
+        -1000.0
+      ],
+      "bounds_max": [
+        1500.0,
+        5.0,
+        -500.0
+      ],
+      "district": "Admiralty",
+      "lods": {
+        "0": "res://world/chunks/chunk_2_-2_lod0.glb",
+        "1": "res://world/chunks/chunk_2_-2_lod1.glb",
+        "2": "res://world/chunks/chunk_2_-2_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_2_-1",
+      "cx": 2,
+      "cz": -1,
+      "mesh_origin": [
+        1000.0,
+        0.0,
+        -500.0
+      ],
+      "bounds_min": [
+        1000.0,
+        -4.0,
+        -500.0
+      ],
+      "bounds_max": [
+        1500.0,
+        136.3,
+        0.0
+      ],
+      "district": "Wan Chai",
+      "lods": {
+        "0": "res://world/chunks/chunk_2_-1_lod0.glb",
+        "1": "res://world/chunks/chunk_2_-1_lod1.glb",
+        "2": "res://world/chunks/chunk_2_-1_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_2_0",
+      "cx": 2,
+      "cz": 0,
+      "mesh_origin": [
+        1000.0,
+        0.0,
+        0.0
+      ],
+      "bounds_min": [
+        1000.0,
+        -4.0,
+        0.0
+      ],
+      "bounds_max": [
+        1500.0,
+        190.7,
+        500.0
+      ],
+      "district": "Wan Chai",
+      "lods": {
+        "0": "res://world/chunks/chunk_2_0_lod0.glb",
+        "1": "res://world/chunks/chunk_2_0_lod1.glb",
+        "2": "res://world/chunks/chunk_2_0_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_2_1",
+      "cx": 2,
+      "cz": 1,
+      "mesh_origin": [
+        1000.0,
+        0.0,
+        500.0
+      ],
+      "bounds_min": [
+        1000.0,
+        -4.0,
+        500.0
+      ],
+      "bounds_max": [
+        1500.0,
+        239.13,
+        1000.0
+      ],
+      "district": "Wan Chai",
+      "lods": {
+        "0": "res://world/chunks/chunk_2_1_lod0.glb",
+        "1": "res://world/chunks/chunk_2_1_lod1.glb",
+        "2": "res://world/chunks/chunk_2_1_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_2_2",
+      "cx": 2,
+      "cz": 2,
+      "mesh_origin": [
+        1000.0,
+        0.0,
+        1000.0
+      ],
+      "bounds_min": [
+        1000.0,
+        -4.0,
+        1000.0
+      ],
+      "bounds_max": [
+        1500.0,
+        347.1,
+        1500.0
+      ],
+      "district": "Wan Chai",
+      "lods": {
+        "0": "res://world/chunks/chunk_2_2_lod0.glb",
+        "1": "res://world/chunks/chunk_2_2_lod1.glb",
+        "2": "res://world/chunks/chunk_2_2_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_3_-2",
+      "cx": 3,
+      "cz": -2,
+      "mesh_origin": [
+        1500.0,
+        0.0,
+        -1000.0
+      ],
+      "bounds_min": [
+        1500.0,
+        -4.0,
+        -1000.0
+      ],
+      "bounds_max": [
+        2000.0,
+        5.0,
+        -500.0
+      ],
+      "district": "Wan Chai",
+      "lods": {
+        "0": "res://world/chunks/chunk_3_-2_lod0.glb",
+        "1": "res://world/chunks/chunk_3_-2_lod1.glb",
+        "2": "res://world/chunks/chunk_3_-2_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_3_-1",
+      "cx": 3,
+      "cz": -1,
+      "mesh_origin": [
+        1500.0,
+        0.0,
+        -500.0
+      ],
+      "bounds_min": [
+        1500.0,
+        -4.0,
+        -500.0
+      ],
+      "bounds_max": [
+        2000.0,
+        152.9,
+        0.0
+      ],
+      "district": "Wan Chai",
+      "lods": {
+        "0": "res://world/chunks/chunk_3_-1_lod0.glb",
+        "1": "res://world/chunks/chunk_3_-1_lod1.glb",
+        "2": "res://world/chunks/chunk_3_-1_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_3_0",
+      "cx": 3,
+      "cz": 0,
+      "mesh_origin": [
+        1500.0,
+        0.0,
+        0.0
+      ],
+      "bounds_min": [
+        1500.0,
+        -4.0,
+        0.0
+      ],
+      "bounds_max": [
+        2000.0,
+        380.7,
+        500.0
+      ],
+      "district": "Wan Chai",
+      "lods": {
+        "0": "res://world/chunks/chunk_3_0_lod0.glb",
+        "1": "res://world/chunks/chunk_3_0_lod1.glb",
+        "2": "res://world/chunks/chunk_3_0_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_3_1",
+      "cx": 3,
+      "cz": 1,
+      "mesh_origin": [
+        1500.0,
+        0.0,
+        500.0
+      ],
+      "bounds_min": [
+        1500.0,
+        -4.0,
+        500.0
+      ],
+      "bounds_max": [
+        2000.0,
+        182.5,
+        1000.0
+      ],
+      "district": "Wan Chai",
+      "lods": {
+        "0": "res://world/chunks/chunk_3_1_lod0.glb",
+        "1": "res://world/chunks/chunk_3_1_lod1.glb",
+        "2": "res://world/chunks/chunk_3_1_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_3_2",
+      "cx": 3,
+      "cz": 2,
+      "mesh_origin": [
+        1500.0,
+        0.0,
+        1000.0
+      ],
+      "bounds_min": [
+        1500.0,
+        -4.0,
+        1000.0
+      ],
+      "bounds_max": [
+        2000.0,
+        314.93,
+        1500.0
+      ],
+      "district": "Happy Valley",
+      "lods": {
+        "0": "res://world/chunks/chunk_3_2_lod0.glb",
+        "1": "res://world/chunks/chunk_3_2_lod1.glb",
+        "2": "res://world/chunks/chunk_3_2_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_4_-2",
+      "cx": 4,
+      "cz": -2,
+      "mesh_origin": [
+        2000.0,
+        0.0,
+        -1000.0
+      ],
+      "bounds_min": [
+        2000.0,
+        -4.0,
+        -1000.0
+      ],
+      "bounds_max": [
+        2500.0,
+        5.0,
+        -500.0
+      ],
+      "district": "Causeway Bay",
+      "lods": {
+        "0": "res://world/chunks/chunk_4_-2_lod0.glb",
+        "1": "res://world/chunks/chunk_4_-2_lod1.glb",
+        "2": "res://world/chunks/chunk_4_-2_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_4_-1",
+      "cx": 4,
+      "cz": -1,
+      "mesh_origin": [
+        2000.0,
+        0.0,
+        -500.0
+      ],
+      "bounds_min": [
+        2000.0,
+        -4.0,
+        -500.0
+      ],
+      "bounds_max": [
+        2500.0,
+        90.2,
+        0.0
+      ],
+      "district": "Causeway Bay",
+      "lods": {
+        "0": "res://world/chunks/chunk_4_-1_lod0.glb",
+        "1": "res://world/chunks/chunk_4_-1_lod1.glb",
+        "2": "res://world/chunks/chunk_4_-1_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_4_0",
+      "cx": 4,
+      "cz": 0,
+      "mesh_origin": [
+        2000.0,
+        0.0,
+        0.0
+      ],
+      "bounds_min": [
+        2000.0,
+        -4.0,
+        0.0
+      ],
+      "bounds_max": [
+        2500.0,
+        192.5,
+        500.0
+      ],
+      "district": "Wan Chai",
+      "lods": {
+        "0": "res://world/chunks/chunk_4_0_lod0.glb",
+        "1": "res://world/chunks/chunk_4_0_lod1.glb",
+        "2": "res://world/chunks/chunk_4_0_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_4_1",
+      "cx": 4,
+      "cz": 1,
+      "mesh_origin": [
+        2000.0,
+        0.0,
+        500.0
+      ],
+      "bounds_min": [
+        2000.0,
+        -4.0,
+        500.0
+      ],
+      "bounds_max": [
+        2500.0,
+        101.2,
+        1000.0
+      ],
+      "district": "Happy Valley",
+      "lods": {
+        "0": "res://world/chunks/chunk_4_1_lod0.glb",
+        "1": "res://world/chunks/chunk_4_1_lod1.glb",
+        "2": "res://world/chunks/chunk_4_1_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_4_2",
+      "cx": 4,
+      "cz": 2,
+      "mesh_origin": [
+        2000.0,
+        0.0,
+        1000.0
+      ],
+      "bounds_min": [
+        2000.0,
+        -4.0,
+        1000.0
+      ],
+      "bounds_max": [
+        2500.0,
+        214.36,
+        1500.0
+      ],
+      "district": "Happy Valley",
+      "lods": {
+        "0": "res://world/chunks/chunk_4_2_lod0.glb",
+        "1": "res://world/chunks/chunk_4_2_lod1.glb",
+        "2": "res://world/chunks/chunk_4_2_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_5_-2",
+      "cx": 5,
+      "cz": -2,
+      "mesh_origin": [
+        2500.0,
+        0.0,
+        -1000.0
+      ],
+      "bounds_min": [
+        2500.0,
+        -4.0,
+        -1000.0
+      ],
+      "bounds_max": [
+        3000.0,
+        18.45,
+        -500.0
+      ],
+      "district": "Causeway Bay",
+      "lods": {
+        "0": "res://world/chunks/chunk_5_-2_lod0.glb",
+        "1": "res://world/chunks/chunk_5_-2_lod1.glb",
+        "2": "res://world/chunks/chunk_5_-2_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_5_-1",
+      "cx": 5,
+      "cz": -1,
+      "mesh_origin": [
+        2500.0,
+        0.0,
+        -500.0
+      ],
+      "bounds_min": [
+        2500.0,
+        -4.0,
+        -500.0
+      ],
+      "bounds_max": [
+        3000.0,
+        154.3,
+        0.0
+      ],
+      "district": "Causeway Bay",
+      "lods": {
+        "0": "res://world/chunks/chunk_5_-1_lod0.glb",
+        "1": "res://world/chunks/chunk_5_-1_lod1.glb",
+        "2": "res://world/chunks/chunk_5_-1_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_5_0",
+      "cx": 5,
+      "cz": 0,
+      "mesh_origin": [
+        2500.0,
+        0.0,
+        0.0
+      ],
+      "bounds_min": [
+        2500.0,
+        -4.0,
+        0.0
+      ],
+      "bounds_max": [
+        3000.0,
+        209.7,
+        500.0
+      ],
+      "district": "Causeway Bay",
+      "lods": {
+        "0": "res://world/chunks/chunk_5_0_lod0.glb",
+        "1": "res://world/chunks/chunk_5_0_lod1.glb",
+        "2": "res://world/chunks/chunk_5_0_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_5_1",
+      "cx": 5,
+      "cz": 1,
+      "mesh_origin": [
+        2500.0,
+        0.0,
+        500.0
+      ],
+      "bounds_min": [
+        2500.0,
+        -4.0,
+        500.0
+      ],
+      "bounds_max": [
+        3000.0,
+        225.7,
+        1000.0
+      ],
+      "district": "Happy Valley",
+      "lods": {
+        "0": "res://world/chunks/chunk_5_1_lod0.glb",
+        "1": "res://world/chunks/chunk_5_1_lod1.glb",
+        "2": "res://world/chunks/chunk_5_1_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_5_2",
+      "cx": 5,
+      "cz": 2,
+      "mesh_origin": [
+        2500.0,
+        0.0,
+        1000.0
+      ],
+      "bounds_min": [
+        2500.0,
+        -4.0,
+        1000.0
+      ],
+      "bounds_max": [
+        3000.0,
+        170.9,
+        1500.0
+      ],
+      "district": "Happy Valley",
+      "lods": {
+        "0": "res://world/chunks/chunk_5_2_lod0.glb",
+        "1": "res://world/chunks/chunk_5_2_lod1.glb",
+        "2": "res://world/chunks/chunk_5_2_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_6_-2",
+      "cx": 6,
+      "cz": -2,
+      "mesh_origin": [
+        3000.0,
+        0.0,
+        -1000.0
+      ],
+      "bounds_min": [
+        3000.0,
+        -4.0,
+        -1000.0
+      ],
+      "bounds_max": [
+        3500.0,
+        163.3,
+        -500.0
+      ],
+      "district": "Causeway Bay",
+      "lods": {
+        "0": "res://world/chunks/chunk_6_-2_lod0.glb",
+        "1": "res://world/chunks/chunk_6_-2_lod1.glb",
+        "2": "res://world/chunks/chunk_6_-2_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_6_-1",
+      "cx": 6,
+      "cz": -1,
+      "mesh_origin": [
+        3000.0,
+        0.0,
+        -500.0
+      ],
+      "bounds_min": [
+        3000.0,
+        -4.0,
+        -500.0
+      ],
+      "bounds_max": [
+        3500.0,
+        155.9,
+        0.0
+      ],
+      "district": "Causeway Bay",
+      "lods": {
+        "0": "res://world/chunks/chunk_6_-1_lod0.glb",
+        "1": "res://world/chunks/chunk_6_-1_lod1.glb",
+        "2": "res://world/chunks/chunk_6_-1_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_6_0",
+      "cx": 6,
+      "cz": 0,
+      "mesh_origin": [
+        3000.0,
+        0.0,
+        0.0
+      ],
+      "bounds_min": [
+        3000.0,
+        -4.0,
+        0.0
+      ],
+      "bounds_max": [
+        3500.0,
+        169.4,
+        500.0
+      ],
+      "district": "Causeway Bay",
+      "lods": {
+        "0": "res://world/chunks/chunk_6_0_lod0.glb",
+        "1": "res://world/chunks/chunk_6_0_lod1.glb",
+        "2": "res://world/chunks/chunk_6_0_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_6_1",
+      "cx": 6,
+      "cz": 1,
+      "mesh_origin": [
+        3000.0,
+        0.0,
+        500.0
+      ],
+      "bounds_min": [
+        3000.0,
+        -4.0,
+        500.0
+      ],
+      "bounds_max": [
+        3500.0,
+        131.21,
+        1000.0
+      ],
+      "district": "Causeway Bay",
+      "lods": {
+        "0": "res://world/chunks/chunk_6_1_lod0.glb",
+        "1": "res://world/chunks/chunk_6_1_lod1.glb",
+        "2": "res://world/chunks/chunk_6_1_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_6_2",
+      "cx": 6,
+      "cz": 2,
+      "mesh_origin": [
+        3000.0,
+        0.0,
+        1000.0
+      ],
+      "bounds_min": [
+        3000.0,
+        -4.0,
+        1000.0
+      ],
+      "bounds_max": [
+        3500.0,
+        246.7,
+        1500.0
+      ],
+      "district": "Happy Valley",
+      "lods": {
+        "0": "res://world/chunks/chunk_6_2_lod0.glb",
+        "1": "res://world/chunks/chunk_6_2_lod1.glb",
+        "2": "res://world/chunks/chunk_6_2_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_7_-2",
+      "cx": 7,
+      "cz": -2,
+      "mesh_origin": [
+        3500.0,
+        0.0,
+        -1000.0
+      ],
+      "bounds_min": [
+        3500.0,
+        -4.0,
+        -1000.0
+      ],
+      "bounds_max": [
+        4000.0,
+        157.66,
+        -500.0
+      ],
+      "district": "North Point",
+      "lods": {
+        "0": "res://world/chunks/chunk_7_-2_lod0.glb",
+        "1": "res://world/chunks/chunk_7_-2_lod1.glb",
+        "2": "res://world/chunks/chunk_7_-2_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_7_-1",
+      "cx": 7,
+      "cz": -1,
+      "mesh_origin": [
+        3500.0,
+        0.0,
+        -500.0
+      ],
+      "bounds_min": [
+        3500.0,
+        -4.0,
+        -500.0
+      ],
+      "bounds_max": [
+        4000.0,
+        210.3,
+        0.0
+      ],
+      "district": "Causeway Bay",
+      "lods": {
+        "0": "res://world/chunks/chunk_7_-1_lod0.glb",
+        "1": "res://world/chunks/chunk_7_-1_lod1.glb",
+        "2": "res://world/chunks/chunk_7_-1_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_7_0",
+      "cx": 7,
+      "cz": 0,
+      "mesh_origin": [
+        3500.0,
+        0.0,
+        0.0
+      ],
+      "bounds_min": [
+        3500.0,
+        -4.0,
+        0.0
+      ],
+      "bounds_max": [
+        4000.0,
+        198.91,
+        500.0
+      ],
+      "district": "Causeway Bay",
+      "lods": {
+        "0": "res://world/chunks/chunk_7_0_lod0.glb",
+        "1": "res://world/chunks/chunk_7_0_lod1.glb",
+        "2": "res://world/chunks/chunk_7_0_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_7_1",
+      "cx": 7,
+      "cz": 1,
+      "mesh_origin": [
+        3500.0,
+        0.0,
+        500.0
+      ],
+      "bounds_min": [
+        3500.0,
+        -4.0,
+        500.0
+      ],
+      "bounds_max": [
+        4000.0,
+        229.9,
+        1000.0
+      ],
+      "district": "Causeway Bay",
+      "lods": {
+        "0": "res://world/chunks/chunk_7_1_lod0.glb",
+        "1": "res://world/chunks/chunk_7_1_lod1.glb",
+        "2": "res://world/chunks/chunk_7_1_lod2.glb"
+      }
+    },
+    {
+      "id": "chunk_7_2",
+      "cx": 7,
+      "cz": 2,
+      "mesh_origin": [
+        3500.0,
+        0.0,
+        1000.0
+      ],
+      "bounds_min": [
+        3500.0,
+        -4.0,
+        1000.0
+      ],
+      "bounds_max": [
+        4000.0,
+        325.26,
+        1500.0
+      ],
+      "district": "Happy Valley",
+      "lods": {
+        "0": "res://world/chunks/chunk_7_2_lod0.glb",
+        "1": "res://world/chunks/chunk_7_2_lod1.glb",
+        "2": "res://world/chunks/chunk_7_2_lod2.glb"
+      }
+    }
+  ]
+}

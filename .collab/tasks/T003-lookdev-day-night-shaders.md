@@ -1,8 +1,8 @@
 # T003 — Graphics Look-Dev, Dynamic Day/Sunset/Night & Custom Shaders
 
 - **ID:** T003
-- **Status:** todo
-- **Owner:** unassigned
+- **Status:** done
+- **Owner:** antigravity
 - **Track:** A
 - **Paths:** `game/shaders/`, `game/world/environment/`
 

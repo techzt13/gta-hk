@@ -1,0 +1,29 @@
+{
+  "id": "20261217T043417Z-antigravity-191a7a",
+  "timestamp": "2026-12-17T04:34:17Z",
+  "agent": "antigravity",
+  "host": "Zacks-MacBook-Air.local",
+  "repo_path": "/Users/zacktudor/gta-hk",
+  "summary": "Built deterministic headless Blender generators for 6 HK hero landmarks (BOC Tower, Two IFC, HSBC, HKCEC, Peak Tower, Star Ferry Pier) + 3 hanging vertical neon signs with Mat_NightWindows/Mat_NeonAccent slots and landmarks_manifest.json",
+  "task_id": "T005",
+  "files": [
+    "collab/tasks/T005-blender-hero-landmarks.md",
+    "game/assets/landmarks/Bank_of_China_Tower.glb",
+    "game/assets/landmarks/HKCEC_Wan_Chai.glb",
+    "game/assets/landmarks/HSBC_Main_Building.glb",
+    "game/assets/landmarks/Neon_Sign_Arch_Gold.glb",
+    "game/assets/landmarks/Neon_Sign_Corner_Cyan.glb",
+    "game/assets/landmarks/Neon_Sign_Vertical_Pink.glb",
+    "game/assets/landmarks/Star_Ferry_Pier_Central.glb",
+    "game/assets/landmarks/The_Peak_Tower.glb",
+    "game/assets/landmarks/Two_IFC.glb",
+    "game/assets/landmarks/landmarks_manifest.json",
+    "tools/blender_assets/landmarks/README.md",
+    "tools/blender_assets/landmarks/build_landmarks.py",
+    "tools/blender_assets/landmarks/generate_manifest.py",
+    "tools/blender_assets/landmarks/generators.py",
+    "tools/blender_assets/landmarks/mesh_kit.py",
+    "tools/blender_assets/landmarks/verify.gd"
+  ],
+  "source": "cli"
+}

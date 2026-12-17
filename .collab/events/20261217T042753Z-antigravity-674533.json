@@ -1,0 +1,32 @@
+{
+  "id": "20261217T042753Z-antigravity-674533",
+  "timestamp": "2026-12-17T04:27:53Z",
+  "agent": "antigravity",
+  "host": "Zacks-MacBook-Air.local",
+  "repo_path": "/Users/zacktudor/gta-hk",
+  "summary": "Antigravity updated 20 file(s) (task: Follow AGENTS.md and docs/INTERFACES.md. Check `collab.py inbox` and `collab.py locks`, claim lock for T003 (`python3...)",
+  "task_id": "",
+  "files": [
+    "collab/tasks/T003-lookdev-day-night-shaders.md",
+    "game/shaders/hk_neon_sign.gdshader",
+    "game/shaders/hk_neon_sign.gdshader.uid",
+    "game/shaders/parallax_interior.gdshader",
+    "game/shaders/parallax_interior.gdshader.uid",
+    "game/shaders/victoria_harbour_water.gdshader",
+    "game/shaders/victoria_harbour_water.gdshader.uid",
+    "game/shaders/wet_asphalt.gdshader",
+    "game/shaders/wet_asphalt.gdshader.uid",
+    "game/world/environment/hk_environment_rig.tscn",
+    "game/world/environment/hk_world_environment.tres",
+    "game/world/environment/lookdev_showcase.gd",
+    "game/world/environment/lookdev_showcase.gd.uid",
+    "game/world/environment/lookdev_showcase.tscn",
+    "game/world/environment/materials/mat_hk_neon_sign.tres",
+    "game/world/environment/materials/mat_parallax_skyscraper.tres",
+    "game/world/environment/materials/mat_victoria_harbour_water.tres",
+    "game/world/environment/materials/mat_wet_asphalt.tres",
+    "game/world/environment/time_of_day_controller.gd",
+    "game/world/environment/time_of_day_controller.gd.uid"
+  ],
+  "source": "agy-hook"
+}

@@ -1,8 +1,8 @@
 # T002 — Real Hong Kong Island 3D Map Pipeline
 
 - **ID:** T002
-- **Status:** todo
-- **Owner:** unassigned
+- **Status:** done
+- **Owner:** antigravity
 - **Track:** A
 - **Paths:** `tools/map_pipeline/`, `game/world/`
 

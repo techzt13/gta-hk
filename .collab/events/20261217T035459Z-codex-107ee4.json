@@ -1,0 +1,27 @@
+{
+  "id": "20261217T035459Z-codex-107ee4",
+  "timestamp": "2026-12-17T03:54:59Z",
+  "agent": "codex",
+  "host": "Harvirs-MacBook-Air-6.local",
+  "repo_path": "/Applications/Github/gta-hk",
+  "summary": "T004 done. Four deterministic vehicle GLBs verified in Blender 5.3.1 and Godot 4.8. Direct wheel, light and right-hand DriverSeat nodes. Keep .glb.import files for clearcoat.",
+  "task_id": "T004",
+  "files": [
+    ".collab/tasks/T004-blender-hk-vehicles.md",
+    "game/assets/vehicles/Green_Minibus.glb",
+    "game/assets/vehicles/Green_Minibus.glb.import",
+    "game/assets/vehicles/HK_Police_Cruiser.glb",
+    "game/assets/vehicles/HK_Police_Cruiser.glb.import",
+    "game/assets/vehicles/HK_Urban_Taxi.glb",
+    "game/assets/vehicles/HK_Urban_Taxi.glb.import",
+    "game/assets/vehicles/JDM_Street_Tuner.glb",
+    "game/assets/vehicles/JDM_Street_Tuner.glb.import",
+    "game/assets/vehicles/vehicle_import.gd",
+    "game/assets/vehicles/vehicle_import.gd.uid",
+    "tools/blender_assets/vehicles/README.md",
+    "tools/blender_assets/vehicles/fleet.py",
+    "tools/blender_assets/vehicles/geometry.py",
+    "tools/blender_assets/vehicles/verify.gd"
+  ],
+  "source": "cli"
+}

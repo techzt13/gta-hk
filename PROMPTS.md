@@ -56,19 +56,20 @@ Follow AGENTS.md and docs/INTERFACES.md. Check `collab.py inbox` and `collab.py 
 
 ---
 
-### Track B — Codex (`/Applications/Github/gta-hk`)
+### Track B — Reassigned: T005 & T006 to Antigravity (`/Users/zacktudor/gta-hk`)
+*(Note: `T004` was completed by `codex`; `T005` and `T006` are currently assigned to Zack's `antigravity` while the collaborator is away.)*
 
-#### T004 — Headless Blender Hong Kong Vehicle Fleet
+#### T004 — Headless Blender Hong Kong Vehicle Fleet *(Done by Codex)*
 ```text
 Follow AGENTS.md and docs/INTERFACES.md. First run `python3 tools/collab/collab.py inbox` and `python3 tools/collab/collab.py lock --task T004 --paths tools/blender_assets/vehicles game/assets/vehicles`, update `.collab/tasks/T004-blender-hk-vehicles.md` to in_progress/codex, and write deterministic headless Blender (`bpy`) generators exporting `.glb` models into `game/assets/vehicles/` for: Red/Silver HK Urban Taxi, Green Minibus, JDM Street Tuner, and HK Police Cruiser (exact 1m scale, -Z forward, Y=0 pivot, and required Chassis/Wheel_*/Headlight_*/Taillight_*/DriverSeat child nodes). Verify all `.glb` exports headlessly, then mark T004 done, unlock, and announce.
 ```
 
-#### T005 — Headless Blender Hero Hong Kong Landmarks
+#### T005 — Headless Blender Hero Hong Kong Landmarks *(Assigned to Antigravity)*
 ```text
-Follow AGENTS.md and docs/INTERFACES.md. First run `python3 tools/collab/collab.py inbox` and `python3 tools/collab/collab.py lock --task T005 --paths tools/blender_assets/landmarks game/assets/landmarks`, update `.collab/tasks/T005-blender-hero-landmarks.md` to in_progress/codex, and write deterministic headless Blender (`bpy`) generators for Bank of China Tower, Two IFC, HSBC Main Building, HKCEC (Wan Chai), The Peak Tower, Star Ferry Pier, and hanging vertical neon signs with `Mat_NightWindows` / `Mat_NeonAccent` slots plus `game/assets/landmarks/landmarks_manifest.json`. Verify all `.glb` exports, then mark T005 done, unlock, and announce.
+Follow AGENTS.md and docs/INTERFACES.md. First run `python3 tools/collab/collab.py inbox` and `python3 tools/collab/collab.py lock --task T005 --paths tools/blender_assets/landmarks game/assets/landmarks`, update `.collab/tasks/T005-blender-hero-landmarks.md` to in_progress/antigravity, and write deterministic headless Blender (`bpy`) generators for Bank of China Tower, Two IFC, HSBC Main Building, HKCEC (Wan Chai), The Peak Tower, Star Ferry Pier, and hanging vertical neon signs with `Mat_NightWindows` / `Mat_NeonAccent` slots plus `game/assets/landmarks/landmarks_manifest.json`. Verify all `.glb` exports, then mark T005 done, unlock, and announce.
 ```
 
-#### T006 — Third-Person Player, Drift Driving & Wanted/Minimap HUD
+#### T006 — Third-Person Player, Drift Driving & Wanted/Minimap HUD *(Assigned to Antigravity)*
 ```text
-Follow AGENTS.md and docs/INTERFACES.md. First run `python3 tools/collab/collab.py inbox` and `python3 tools/collab/collab.py lock --task T006 --paths game/entities game/ui`, update `.collab/tasks/T006-player-and-drift-driving.md` to in_progress/codex, and build the third-person on-foot controller (walk, sprint, vault, combat/gadgets, `F` hijack), raycast handbrake-drift vehicle controller, 1-to-5 star HK Police pursuit prototype, and HUD + real HK Island GPS minimap wired to `EventBus` and `GameState`. Verify cleanly in Godot headless, then mark T006 done, unlock, and announce.
+Follow AGENTS.md and docs/INTERFACES.md. First run `python3 tools/collab/collab.py inbox` and `python3 tools/collab/collab.py lock --task T006 --paths game/entities game/ui`, update `.collab/tasks/T006-player-and-drift-driving.md` to in_progress/antigravity, and build the third-person on-foot controller (walk, sprint, vault, combat/gadgets, `F` hijack), raycast handbrake-drift vehicle controller, 1-to-5 star HK Police pursuit prototype, and HUD + real HK Island GPS minimap wired to `EventBus` and `GameState`. Verify cleanly in Godot headless, then mark T006 done, unlock, and announce.
 ```

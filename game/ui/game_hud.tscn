@@ -1,0 +1,177 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://ui/game_hud.gd" id="1_hud"]
+[ext_resource type="Script" path="res://ui/minimap_widget.gd" id="2_minimap"]
+
+[node name="GameHUD" type="CanvasLayer"]
+script = ExtResource("1_hud")
+
+[node name="TopRightPanel" type="PanelContainer" parent="."]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -360.0
+offset_top = 18.0
+offset_right = -20.0
+offset_bottom = 138.0
+grow_horizontal = 0
+
+[node name="Margin" type="MarginContainer" parent="TopRightPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+
+[node name="VBox" type="VBoxContainer" parent="TopRightPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="StarsRow" type="HBoxContainer" parent="TopRightPanel/Margin/VBox"]
+layout_mode = 2
+
+[node name="StarsLabel" type="Label" parent="TopRightPanel/Margin/VBox/StarsRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "☆☆☆☆☆"
+
+[node name="CooldownBar" type="ProgressBar" parent="TopRightPanel/Margin/VBox"]
+visible = false
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+show_percentage = false
+
+[node name="CashLabel" type="Label" parent="TopRightPanel/Margin/VBox"]
+layout_mode = 2
+text = "BANK HK$0   |   LOOT HK$0"
+
+[node name="TimeWeatherLabel" type="Label" parent="TopRightPanel/Margin/VBox"]
+layout_mode = 2
+text = "17:30  •  SUNSET  •  CLEAR"
+
+[node name="DistrictBanner" type="PanelContainer" parent="."]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -130.0
+offset_top = 18.0
+offset_right = 130.0
+offset_bottom = 52.0
+grow_horizontal = 2
+
+[node name="DistrictLabel" type="Label" parent="DistrictBanner"]
+layout_mode = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "CENTRAL"
+
+[node name="HeistBanner" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -220.0
+offset_top = 60.0
+offset_right = 220.0
+offset_bottom = 94.0
+grow_horizontal = 2
+
+[node name="HeistLabel" type="Label" parent="HeistBanner"]
+layout_mode = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "ACTIVE CONTRACT"
+
+[node name="MinimapFrame" type="PanelContainer" parent="."]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -240.0
+offset_right = 240.0
+offset_bottom = -20.0
+grow_vertical = 0
+
+[node name="MinimapWidget" type="Control" parent="MinimapFrame"]
+custom_minimum_size = Vector2(212, 212)
+layout_mode = 2
+script = ExtResource("2_minimap")
+
+[node name="BottomRightPanel" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -300.0
+offset_top = -124.0
+offset_right = -20.0
+offset_bottom = -20.0
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="Margin" type="MarginContainer" parent="BottomRightPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+
+[node name="VBox" type="VBoxContainer" parent="BottomRightPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="SpeedLabel" type="Label" parent="BottomRightPanel/Margin/VBox"]
+layout_mode = 2
+text = "000 KM/H  •  HK Urban Taxi"
+
+[node name="DriftStatusLabel" type="Label" parent="BottomRightPanel/Margin/VBox"]
+layout_mode = 2
+text = "CRUISE"
+
+[node name="NitroBar" type="ProgressBar" parent="BottomRightPanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+value = 35.0
+show_percentage = false
+
+[node name="GadgetPanel" type="PanelContainer" parent="."]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -300.0
+offset_top = -66.0
+offset_right = -20.0
+offset_bottom = -20.0
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="Margin" type="MarginContainer" parent="GadgetPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="GadgetLabel" type="Label" parent="GadgetPanel/Margin"]
+layout_mode = 2
+text = "GADGET [Q / 1-3]: EMP Pulse"
+
+[node name="PromptLabel" type="Label" parent="."]
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -160.0
+offset_top = -64.0
+offset_right = 160.0
+offset_bottom = -32.0
+grow_horizontal = 2
+grow_vertical = 0
+horizontal_alignment = 1
+text = "[F] Hijack HK Urban Taxi"

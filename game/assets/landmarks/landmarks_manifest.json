@@ -1,0 +1,279 @@
+{
+  "origin_lat": 22.281,
+  "origin_lon": 114.158,
+  "coordinate_system": "godot_metric_right_handed_y_up_north_-Z",
+  "landmarks": [
+    {
+      "id": "bank_of_china_tower",
+      "name": "Bank of China Tower",
+      "district": "Central",
+      "glb_path": "res://assets/landmarks/Bank_of_China_Tower.glb",
+      "wgs84": {
+        "lat": 22.2793,
+        "lon": 114.1615
+      },
+      "local_pos": [
+        360.68,
+        4.78,
+        188.29
+      ],
+      "rotation_y_deg": 0.0,
+      "dimensions_m": [
+        54.0,
+        367.4,
+        54.0
+      ],
+      "clear_radius_m": 42.0,
+      "emissive_materials": [
+        "Mat_NightWindows",
+        "Mat_NeonAccent"
+      ]
+    },
+    {
+      "id": "two_ifc",
+      "name": "Two IFC",
+      "district": "Central",
+      "glb_path": "res://assets/landmarks/Two_IFC.glb",
+      "wgs84": {
+        "lat": 22.2852,
+        "lon": 114.1591
+      },
+      "local_pos": [
+        113.42,
+        11.55,
+        -465.07
+      ],
+      "rotation_y_deg": 12.0,
+      "dimensions_m": [
+        70.0,
+        412.0,
+        70.0
+      ],
+      "clear_radius_m": 48.0,
+      "emissive_materials": [
+        "Mat_NightWindows",
+        "Mat_NeonAccent"
+      ]
+    },
+    {
+      "id": "hsbc_main_building",
+      "name": "HSBC Main Building",
+      "district": "Central",
+      "glb_path": "res://assets/landmarks/HSBC_Main_Building.glb",
+      "wgs84": {
+        "lat": 22.28,
+        "lon": 114.1595
+      },
+      "local_pos": [
+        154.57,
+        83.4,
+        110.75
+      ],
+      "rotation_y_deg": 8.0,
+      "dimensions_m": [
+        58.0,
+        186.0,
+        74.0
+      ],
+      "clear_radius_m": 45.0,
+      "emissive_materials": [
+        "Mat_NightWindows",
+        "Mat_NeonAccent"
+      ]
+    },
+    {
+      "id": "hkcec_wan_chai",
+      "name": "Hong Kong Convention and Exhibition Centre",
+      "district": "Wan Chai",
+      "glb_path": "res://assets/landmarks/HKCEC_Wan_Chai.glb",
+      "wgs84": {
+        "lat": 22.2833,
+        "lon": 114.1731
+      },
+      "local_pos": [
+        1556.18,
+        44.06,
+        -254.57
+      ],
+      "rotation_y_deg": -8.0,
+      "dimensions_m": [
+        210.0,
+        54.0,
+        110.0
+      ],
+      "clear_radius_m": 115.0,
+      "emissive_materials": [
+        "Mat_NightWindows",
+        "Mat_NeonAccent"
+      ]
+    },
+    {
+      "id": "the_peak_tower",
+      "name": "The Peak Tower",
+      "district": "Victoria Peak",
+      "glb_path": "res://assets/landmarks/The_Peak_Tower.glb",
+      "wgs84": {
+        "lat": 22.2712,
+        "lon": 114.1499
+      },
+      "local_pos": [
+        -834.96,
+        396.99,
+        1085.07
+      ],
+      "rotation_y_deg": 18.0,
+      "dimensions_m": [
+        65.4,
+        37.5,
+        35.4
+      ],
+      "clear_radius_m": 40.0,
+      "emissive_materials": [
+        "Mat_NightWindows",
+        "Mat_NeonAccent"
+      ]
+    },
+    {
+      "id": "star_ferry_pier_central",
+      "name": "Central Star Ferry Pier",
+      "district": "Central",
+      "glb_path": "res://assets/landmarks/Star_Ferry_Pier_Central.glb",
+      "wgs84": {
+        "lat": 22.287,
+        "lon": 114.1616
+      },
+      "local_pos": [
+        371.07,
+        6.6,
+        -664.36
+      ],
+      "rotation_y_deg": 0.0,
+      "dimensions_m": [
+        60.0,
+        26.2,
+        42.0
+      ],
+      "clear_radius_m": 40.0,
+      "emissive_materials": [
+        "Mat_NightWindows",
+        "Mat_NeonAccent"
+      ]
+    }
+  ],
+  "neon_sign_clusters": [
+    {
+      "district": "Wan Chai",
+      "street": "Lockhart Road",
+      "glb_path": "res://assets/landmarks/Neon_Sign_Vertical_Pink.glb",
+      "wgs84": {
+        "lat": 22.2784,
+        "lon": 114.1742
+      },
+      "local_pos": [
+        1669.53,
+        64.14,
+        288.03
+      ],
+      "rotation_y_deg": 0.0,
+      "emissive_materials": [
+        "Mat_NightWindows",
+        "Mat_NeonAccent"
+      ]
+    },
+    {
+      "district": "Wan Chai",
+      "street": "Hennessy Road",
+      "glb_path": "res://assets/landmarks/Neon_Sign_Corner_Cyan.glb",
+      "wgs84": {
+        "lat": 22.2777,
+        "lon": 114.1758
+      },
+      "local_pos": [
+        1834.42,
+        36.8,
+        365.54
+      ],
+      "rotation_y_deg": 90.0,
+      "emissive_materials": [
+        "Mat_NightWindows",
+        "Mat_NeonAccent"
+      ]
+    },
+    {
+      "district": "Causeway Bay",
+      "street": "Percival Street",
+      "glb_path": "res://assets/landmarks/Neon_Sign_Arch_Gold.glb",
+      "wgs84": {
+        "lat": 22.2797,
+        "lon": 114.1831
+      },
+      "local_pos": [
+        2586.75,
+        57.18,
+        144.06
+      ],
+      "rotation_y_deg": 180.0,
+      "emissive_materials": [
+        "Mat_NightWindows",
+        "Mat_NeonAccent"
+      ]
+    },
+    {
+      "district": "Causeway Bay",
+      "street": "Russell Street",
+      "glb_path": "res://assets/landmarks/Neon_Sign_Vertical_Pink.glb",
+      "wgs84": {
+        "lat": 22.2786,
+        "lon": 114.1827
+      },
+      "local_pos": [
+        2545.53,
+        30.94,
+        265.87
+      ],
+      "rotation_y_deg": 90.0,
+      "emissive_materials": [
+        "Mat_NightWindows",
+        "Mat_NeonAccent"
+      ]
+    },
+    {
+      "district": "Central",
+      "street": "Des Voeux Road Central",
+      "glb_path": "res://assets/landmarks/Neon_Sign_Corner_Cyan.glb",
+      "wgs84": {
+        "lat": 22.283,
+        "lon": 114.1558
+      },
+      "local_pos": [
+        -226.7,
+        80.6,
+        -221.5
+      ],
+      "rotation_y_deg": 0.0,
+      "emissive_materials": [
+        "Mat_NightWindows",
+        "Mat_NeonAccent"
+      ]
+    },
+    {
+      "district": "Central",
+      "street": "Queen's Road Central",
+      "glb_path": "res://assets/landmarks/Neon_Sign_Arch_Gold.glb",
+      "wgs84": {
+        "lat": 22.2816,
+        "lon": 114.1552
+      },
+      "local_pos": [
+        -288.55,
+        67.97,
+        -66.48
+      ],
+      "rotation_y_deg": 270.0,
+      "emissive_materials": [
+        "Mat_NightWindows",
+        "Mat_NeonAccent"
+      ]
+    }
+  ]
+}

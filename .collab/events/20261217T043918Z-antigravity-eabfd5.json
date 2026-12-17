@@ -1,0 +1,29 @@
+{
+  "id": "20261217T043918Z-antigravity-eabfd5",
+  "timestamp": "2026-12-17T04:39:18Z",
+  "agent": "antigravity",
+  "host": "Zacks-MacBook-Air.local",
+  "repo_path": "/Users/zacktudor/gta-hk",
+  "summary": "Antigravity updated 17 file(s) (task: Follow AGENTS.md and docs/INTERFACES.md. First run `python3 tools/collab/collab.py inbox` and `python3 tools/collab/c...)",
+  "task_id": "",
+  "files": [
+    "collab/tasks/T006-player-and-drift-driving.md",
+    "game/entities/gameplay_sandbox.gd",
+    "game/entities/gameplay_sandbox.gd.uid",
+    "game/entities/gameplay_sandbox.tscn",
+    "game/entities/player/player.tscn",
+    "game/entities/player/player_controller.gd",
+    "game/entities/player/player_controller.gd.uid",
+    "game/entities/police/police_pursuit_manager.gd",
+    "game/entities/police/police_pursuit_manager.gd.uid",
+    "game/entities/vehicles/drift_vehicle_controller.gd",
+    "game/entities/vehicles/drift_vehicle_controller.gd.uid",
+    "game/entities/vehicles/vehicle_base.tscn",
+    "game/ui/game_hud.gd",
+    "game/ui/game_hud.gd.uid",
+    "game/ui/game_hud.tscn",
+    "game/ui/minimap_widget.gd",
+    "game/ui/minimap_widget.gd.uid"
+  ],
+  "source": "agy-hook"
+}

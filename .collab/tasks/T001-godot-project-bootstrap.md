@@ -1,8 +1,8 @@
 # T001 — Godot 4 Metal 3 Project Bootstrap
 
 - **ID:** T001
-- **Status:** todo
-- **Owner:** unassigned
+- **Status:** done
+- **Owner:** antigravity
 - **Track:** A
 - **Paths:** `game/project.godot`, `game/autoloads/`, `game/scenes/`
 

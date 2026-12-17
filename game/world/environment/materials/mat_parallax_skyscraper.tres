@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://shaders/parallax_interior.gdshader" id="1_parallax"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_parallax")
+shader_parameter/facade_tint = Color(0.16, 0.22, 0.28, 1)
+shader_parameter/mullion_color = Color(0.08, 0.09, 0.11, 1)
+shader_parameter/warm_room_color = Color(1, 0.76, 0.44, 1)
+shader_parameter/cool_room_color = Color(0.68, 0.86, 1, 1)
+shader_parameter/neon_room_color = Color(0.95, 0.34, 0.72, 1)
+shader_parameter/room_tiling = Vector2(1, 1)
+shader_parameter/room_depth = 0.85
+shader_parameter/frame_thickness = 0.075
+shader_parameter/lit_probability = 0.62
+shader_parameter/emission_strength = 1.95
+shader_parameter/night_factor = 0.0
+shader_parameter/rain_intensity = 0.0
+shader_parameter/wetness = 0.0
