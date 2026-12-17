@@ -29,3 +29,8 @@ tools/map_pipeline/raw_cache/
 .AppleDouble
 .LSOverride
 *.swp
+
+# Syncthing & Multi-Agent Local State
+.stfolder/
+*.sync-conflict-*
+.collab/.local_state/

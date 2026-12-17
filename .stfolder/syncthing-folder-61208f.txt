@@ -1,5 +1,0 @@
-# This directory is a Syncthing folder marker.
-# Do not delete.
-
-folderID: 4qkkw-qvima
-created: 2026-12-17T11:28:30+08:00
