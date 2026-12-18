@@ -1,4 +1,4 @@
-# T019 — Replace Roblox Cars & Protagonist with Tripo 3D Pro Sculpted Models
+# T019 — Replace Cars & Protagonist with Tripo Studio Web Pro Models (`incoming_tripo/`)
 
 - **ID:** T019
 - **Status:** todo
@@ -8,26 +8,27 @@
 - **Depends On:** T018
 
 ## Goal
-Replace the blocky primitive-built vehicles and protagonist with sculpted, PBR-textured **Tripo 3D Pro** `.glb` models using the installed `tripo-3d` plugin (`tripo-3d_tripo` MCP server).
+Replace the blocky primitive-built vehicles and protagonist using sculpted, PBR-textured `.glb` exports downloaded from **Tripo Studio Web Pro** into `incoming_tripo/` (**zero paid Tripo API MCP calls**).
 
-### Mandatory Tripo 3D Workflow
-- Read `/Users/zacktudor/.gemini/config/plugins/tripo-3d/skills/tripo-3d/SKILL.md` before calling any Tripo tool.
-- Always call `tripo_plan`, disclose credits/parameters, and obtain Zack's **explicit confirmation** before every paid Tripo step (start worded prompts with `tripo_generate_image` unless Zack explicitly asks to skip concept images; explicitly pass `pbr: true` only when confirmed).
-- Reconcile actual credit usage via `tripo_usage`.
+### 1. Headless Blender Post-Processor (`tools/blender_assets/tripo_postprocess.py`)
+Scan `incoming_tripo/*.glb` and process any matching assets (`HK_Urban_Taxi.glb`, `Green_Minibus.glb`, `JDM_Street_Tuner.glb`, `HK_Police_Cruiser.glb`, `hk_protagonist.glb`):
+- **Incremental:** Only overwrite target `.glb`s in `game/assets/vehicles/` or `game/assets/characters/` for filenames actually present in `incoming_tripo/` (leave existing models untouched for any files not dropped yet).
+- **Scale & Orientation Normalization (`docs/INTERFACES.md`):**
+  - Align longest horizontal vehicle dimension along `-Z` forward (front bumper at `-Z`, `+Y` up, bottom-center pivot `Y = 0.0`).
+  - Scale to realistic Hong Kong dimensions: `HK_Urban_Taxi` `4.6 m`, `Green_Minibus` `6.8 m`, `JDM_Street_Tuner` `4.5 m`, `HK_Police_Cruiser` `4.7 m`, `hk_protagonist` `1.78 m` height.
+- **Mesh Budget & PBR Preservation:**
+  - Preserve all Tripo PBR albedo/normal/roughness/metallic textures cleanly.
+  - If any Tripo mesh exceeds `45,000` triangles, decimate cleanly while preserving UV layout and PBR textures so Apple Silicon M3 stays at 60 FPS.
+- **Vehicle Anchors (`Chassis`, Wheels, Lights, RHD `DriverSeat`):**
+  - Attach required child nodes (`Chassis`, `Wheel_FL`, `Wheel_FR`, `Wheel_RL`, `Wheel_RR`, `Headlight_L`, `Headlight_R`, `Taillight_L`, `Taillight_R`, and right-hand-drive Hong Kong `DriverSeat` inside cabin) computed accurately from the vehicle's bounding box so `DriftVehicleController` works out of the box.
+- **Rigged Protagonist (`hk_protagonist.glb`):**
+  - Preserve Tripo's `Skeleton3D` / armature if rigged; wire smooth idle/walk/sprint/jump/drive bone or root motion in `game/entities/player/player.tscn` and `player_controller.gd` (with graceful fallback if unrigged).
 
-### Hero Asset Batch
-1. `HK_Urban_Taxi.glb` — Iconic red-and-silver Toyota Crown Comfort Hong Kong Urban Taxi with roof "TAXI" sign.
-2. `Green_Minibus.glb` — Iconic cream-and-green Hong Kong 19-seat Public Light Bus.
-3. `JDM_Street_Tuner.glb` — Sleek 1990s/2000s JDM midnight street-drift coupe.
-4. `HK_Police_Cruiser.glb` — Hong Kong Police Force white/blue/red patrol sedan with roof lightbar.
-5. `hk_protagonist.glb` — Realistic-stylized Hong Kong streetwear protagonist (`t_pose` + `tripo_rig` `"v3.0"` + animations if confirmed).
-
-### Blender Normalization & Godot Integration (`tools/blender_assets/tripo_postprocess.py`)
-- Normalize every downloaded Tripo `.glb` to `docs/INTERFACES.md`: `1.0 = 1m`, `-Z` forward, `+Y` up, bottom-center pivot `Y = 0`.
-- Attach required vehicle child anchors (`Chassis`, `Wheel_FL`, `Wheel_FR`, `Wheel_RL`, `Wheel_RR`, `Headlight_L`, `Headlight_R`, `Taillight_L`, `Taillight_R`, `DriverSeat`) so `DriftVehicleController` drives and seats seamlessly.
-- Mount `hk_protagonist.glb` into `game/entities/player/player.tscn` and `player_controller.gd`.
+### 2. Godot Re-Import, Verification & Mac Rebuild
+- Run `godot --headless --path game --import --quit`.
+- Add `--verify-t019` check verifying all vehicles in `game/assets/vehicles/` and `hk_protagonist.glb` load cleanly with valid `DriverSeat` / wheel / light anchors and printing `T019_TRIPO_ASSETS_OK`.
 - Rebuild `builds/GTA_HK.app` + `builds/GTA_HK_macOS.dmg` via `./tools/build_mac.sh`.
 
 ## Acceptance Criteria
-1. Tripo credits reconciled via `tripo_usage`; all normalized `.glb`s load cleanly in Godot via `--verify-t019` (`T019_TRIPO_ASSETS_OK`) with intact `DriverSeat` / wheel / light anchors.
-2. `./tools/build_mac.sh` succeeds cleanly.
+1. `blender --background --python tools/blender_assets/tripo_postprocess.py` processes all files in `incoming_tripo/` cleanly without destroying PBR materials or armature bones.
+2. `godot --headless --path game -- --verify-t019` prints `T019_TRIPO_ASSETS_OK` with zero errors, and `./tools/build_mac.sh` succeeds cleanly.

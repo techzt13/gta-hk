@@ -4,47 +4,28 @@ Ready-to-paste prompts for **Zack's Antigravity** (`/Users/zacktudor/gta-hk`) an
 
 ---
 
-## Wave 4 — Real Assets, Tripo 3D Pro & Car-Exit Fix (`T018`–`T020`)
+## Wave 4 — Real Assets, Tripo Web Pro & City Upgrade (`T019`–`T020`)
 
 > **Recommended Execution Order (Antigravity):**
-> 1. Run **`T018`** first — fixes the `W`-backwards car-exit bug and upgrades skies & roads to real 2K Poly Haven photographed HDRIs + scanned PBR textures.
-> 2. Run **`T019`** next — uses your installed **Tripo 3D Pro** plugin (`tripo-3d_tripo`) to replace the blocky cars and protagonist with sculpted `.glb` models (the agent will ask your credit confirmation before running Tripo jobs).
+> 1. Download your Tripo Studio Web Pro `.glb` models into `/Users/zacktudor/gta-hk/incoming_tripo/` (see [incoming_tripo/README.md](incoming_tripo/README.md) for exact filenames & prompts).
+> 2. Run **`T019`** below — normalizes your Tripo `.glb`s in Blender, wires wheels/lights/HK right-hand seats/rigging into Godot, and rebuilds `GTA_HK.app`.
 > 3. Run **`T020`** last — upgrades Central/Wan Chai buildings using official Hong Kong Lands Dept 3D Visualisation Map (`Open3Dhk`) textured meshes / multi-tier tower geometry and builds the final `.dmg`.
 
-### `T018` — Fix Car-Exit `W`-Backwards Bug & Install Real 2K Poly Haven HDRI Skies + Scanned PBR *(Run First!)*
+### `T019` — Import & Rig Tripo Studio Web Pro Models (`incoming_tripo/`) *(Zero Extra API Spend)*
 ```text
-Follow AGENTS.md, docs/INTERFACES.md, and .collab/tasks/T018-car-exit-fix-and-polyhaven-pbr.md.
-Check `python3 tools/collab/collab.py inbox` and `locks`, lock T018 (`python3 tools/collab/collab.py lock --task T018 --paths game/entities/player/player_controller.gd tools/textures/fetch_polyhaven.py game/assets/hdri game/assets/textures/polyhaven game/world/environment game/shaders/wet_asphalt.gdshader game/shaders/hk_sidewalk.gdshader game/shaders/hk_terrain.gdshader`), and mark `.collab/tasks/T018-car-exit-fix-and-polyhaven-pbr.md` `in_progress` / `antigravity`.
-
-Fix the W-backwards car-exit bug and upgrade skies + ground textures from synthetic shaders to real CC0 photographed Poly Haven assets:
-1. Fix `W` walking backwards on car exit (`game/entities/player/player_controller.gd`):
-   - In `exit_vehicle()`, keep the `Player` node rotation zeroed (`global_rotation = Vector3.ZERO`), transfer the vehicle heading into `_yaw = vehicle.global_rotation.y`, update `camera_pivot.rotation = Vector3(_pitch, _yaw, 0.0)`, and set `visuals.rotation = Vector3(0.0, _yaw, 0.0)`.
-   - In `_physics_process()`, compute movement strictly from `camera_pivot.global_transform.basis` flattened onto the XZ plane so `W` ALWAYS moves forward in the camera direction regardless of vehicle heading.
-2. Fetch real CC0 2K Poly Haven assets (`tools/textures/fetch_polyhaven.py` using `https://api.polyhaven.com/files/<id>`):
-   - Download 3 real 2K HDR/EXR skies (day, sunset, urban night/dusk) into `game/assets/hdri/` and wire `PanoramaSkyMaterial` into `time_of_day_controller.gd` + `hk_world_environment.tres` (refreshing `ReflectionProbe`).
-   - Download 2K scanned PBR texture sets (asphalt, concrete paving tiles, weathered concrete, granite rock, forest ground) into `game/assets/textures/polyhaven/` and wire them into `wet_asphalt.gdshader`, `hk_sidewalk.gdshader`, and `hk_terrain.gdshader`.
-3. Run `./tools/build_mac.sh` to rebuild `GTA_HK.app` & `GTA_HK_macOS.dmg`.
-
-Verify via `godot --headless --path game -- --verify-t018` (must test entering/exiting a 180-deg rotated car and pressing W forward + HDRI/PBR loads, printing `T018_CAR_EXIT_AND_PBR_OK`), mark T018 `done`, unlock, and announce.
-```
-
-### `T019` — Replace Cars & Protagonist with Tripo 3D Pro Sculpted Models
-```text
-Follow AGENTS.md, docs/INTERFACES.md, and .collab/tasks/T019-tripo3d-hero-vehicles-and-character.md.
-Read `/Users/zacktudor/.gemini/config/plugins/tripo-3d/skills/tripo-3d/SKILL.md` carefully BEFORE calling any Tripo tool.
+Follow AGENTS.md, docs/INTERFACES.md, incoming_tripo/README.md, and .collab/tasks/T019-tripo3d-hero-vehicles-and-character.md.
 Check `python3 tools/collab/collab.py inbox` and `locks`, lock T019 (`python3 tools/collab/collab.py lock --task T019 --paths tools/blender_assets/tripo_postprocess.py game/assets/vehicles game/assets/characters game/entities/player game/entities/vehicles`), and mark `.collab/tasks/T019-tripo3d-hero-vehicles-and-character.md` `in_progress` / `antigravity`.
 
-Replace the blocky primitive vehicles and protagonist using my installed Tripo 3D Pro plugin (`tripo-3d_tripo`):
-1. First check `tripo_balance`, then follow the Tripo 3D skill workflow strictly (plan with `tripo_plan`, disclose credits, get my explicit confirmation before every paid Tripo call, and ask me whether to preview concept images or generate directly with PBR enabled) for:
-   - `HK_Urban_Taxi.glb` (red-and-silver Toyota Crown Comfort Hong Kong taxi with roof TAXI sign)
-   - `Green_Minibus.glb` (cream-and-green Hong Kong 19-seat Public Light Bus)
-   - `JDM_Street_Tuner.glb` (sleek 90s/2000s JDM street drift coupe)
-   - `HK_Police_Cruiser.glb` (Hong Kong Police Force white/blue/red patrol sedan with roof lightbar)
-   - `hk_protagonist.glb` (Hong Kong streetwear protagonist in T-pose, rigged via `tripo_rig` v3.0)
-2. Write `tools/blender_assets/tripo_postprocess.py` (headless Blender) to normalize each downloaded Tripo `.glb` to `docs/INTERFACES.md` (`1.0 = 1m`, `-Z` forward, `+Y` up, `Y = 0` bottom-center pivot), attach required vehicle child nodes (`Chassis`, `Wheel_FL/FR/RL/RR`, `Headlight_L/R`, `Taillight_L/R`, `DriverSeat`), and mount the rigged `hk_protagonist.glb` in `player.tscn` / `player_controller.gd`.
-3. Rebuild `builds/GTA_HK.app` + `builds/GTA_HK_macOS.dmg` via `./tools/build_mac.sh`.
+Do NOT call any Tripo MCP API tools — I am generating models via Tripo Studio Web Pro and placing `.glb` files in `incoming_tripo/`:
+1. First inspect `incoming_tripo/` to see which `.glb` files are present (`HK_Urban_Taxi.glb`, `Green_Minibus.glb`, `JDM_Street_Tuner.glb`, `HK_Police_Cruiser.glb`, `hk_protagonist.glb`).
+2. Write `tools/blender_assets/tripo_postprocess.py` (headless Blender Python) to process every `.glb` found in `incoming_tripo/` (leaving existing target assets untouched for any files not present yet):
+   - Normalize scale and orientation to `docs/INTERFACES.md`: `1.0 = 1m`, `-Z` forward (longest horizontal car axis aligned along Z), `+Y` up, bottom-center pivot `Y = 0.0`, scaled to real HK sizes (`HK_Urban_Taxi` 4.6m, `Green_Minibus` 6.8m, `JDM_Street_Tuner` 4.5m, `HK_Police_Cruiser` 4.7m, `hk_protagonist` 1.78m height).
+   - Preserve Tripo PBR textures/materials cleanly and decimate only if a mesh exceeds 45,000 triangles.
+   - For vehicles: attach `Chassis`, `Wheel_FL/FR/RL/RR`, `Headlight_L/R`, `Taillight_L/R`, and right-hand-drive `DriverSeat` anchors so `DriftVehicleController` works seamlessly.
+   - For `hk_protagonist.glb`: preserve Tripo's `Skeleton3D` / armature if rigged and update `game/entities/player/player.tscn` + `player_controller.gd` so both rigged animations/bones and graceful fallback work cleanly.
+3. Run `blender --background --python tools/blender_assets/tripo_postprocess.py`, re-import in Godot (`godot --headless --path game --import --quit`), verify `--verify-t019` (`T019_TRIPO_ASSETS_OK`) + `--verify-t007`, and rebuild `builds/GTA_HK.app` + `builds/GTA_HK_macOS.dmg` via `./tools/build_mac.sh`.
 
-Verify via `godot --headless --path game -- --verify-t019` (`T019_TRIPO_ASSETS_OK`) and reconcile credits via `tripo_usage`, then mark T019 `done`, unlock, and announce.
+Mark T019 `done`, unlock, and announce.
 ```
 
 ### `T020` — Official Hong Kong Textured 3D City Upgrade (`Open3Dhk`) & Final Release
@@ -63,6 +44,9 @@ Mark T020 `done`, unlock, and announce.
 ---
 
 ## Completed Milestones `[DONE]`
+
+### Wave 4 Progress (`T018`) `[DONE]`
+- [x] **T018** — Fix Car-Exit `W`-Backwards Bug & Upgrade to Real 2K/4K Poly Haven HDRI Skies + Scanned PBR (`antigravity`)
 
 ### Visual Hotfix (`T017`) `[DONE]`
 - [x] **T017** — Fix Road/Sidewalk Geometry, Giant Beacons, Blown-Out Neon & Streetlamp Clearance (`antigravity`)
