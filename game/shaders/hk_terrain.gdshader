@@ -2,10 +2,10 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
 uniform float urban_elevation_m : hint_range(5.0, 45.0) = 22.0;
-uniform float tex_scale_urban : hint_range(0.01, 0.5) = 0.085;
-uniform float tex_scale_jungle : hint_range(0.01, 0.5) = 0.045;
-uniform float tex_scale_cliff : hint_range(0.01, 0.5) = 0.065;
-uniform float normal_strength : hint_range(0.0, 2.0) = 0.65;
+uniform float tex_scale_urban : hint_range(0.01, 0.5) = 0.14;
+uniform float tex_scale_jungle : hint_range(0.01, 0.5) = 0.09;
+uniform float tex_scale_cliff : hint_range(0.01, 0.5) = 0.11;
+uniform float normal_strength : hint_range(0.0, 2.0) = 0.72;
 
 uniform float night_factor : hint_range(0.0, 1.0) = 0.0;
 uniform float rain_intensity : hint_range(0.0, 1.0) = 0.0;
@@ -109,9 +109,9 @@ void fragment() {
 	float shore_rough;
 	triplanar_sample(seawall_albedo_tex, seawall_normal_tex, seawall_roughness_tex, v_world_pos, tri_w, tex_scale_cliff, shore_alb, shore_noff, shore_rough);
 
-	// Macro hillside canopy mottling so Victoria Peak slopes look organic
+	// Macro hillside canopy mottling & subtropical HK emerald grade on Poly Haven forest_ground_04
 	float macro = value_noise(v_world_pos.xz * 0.015) * 0.65 + value_noise(v_world_pos.xz * 0.06) * 0.35;
-	jungle_alb *= (0.78 + 0.44 * macro);
+	jungle_alb *= mix(vec3(0.42, 0.68, 0.30), vec3(0.66, 0.90, 0.44), macro);
 
 	float slope = 1.0 - clamp(v_world_normal.y, 0.0, 1.0);
 	float urban_mask = (1.0 - smoothstep(urban_elevation_m - 6.0, urban_elevation_m + 2.0, v_world_pos.y))

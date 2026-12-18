@@ -15,6 +15,12 @@ const MAT_PATHS := [
 	"res://world/environment/materials/mat_hk_seawall.tres",
 ]
 
+const HDRI_BY_PHASE := {
+	"day": "res://assets/hdri/hk_sky_day.hdr",
+	"sunset": "res://assets/hdri/hk_sky_sunset.hdr",
+	"night": "res://assets/hdri/hk_sky_night.hdr",
+}
+
 const TEXTURE_FAMILIES := [
 	"hk_mosaic",
 	"hk_glass",
@@ -72,6 +78,8 @@ var _mat_terrain: ShaderMaterial = null
 var _mat_sidewalk: ShaderMaterial = null
 var _mat_seawall: ShaderMaterial = null
 var _lod2_mats: Dictionary = {}
+var _hdri_textures: Dictionary = {}
+var _active_hdri_phase: String = ""
 var _verify_t013: bool = false
 var _verify_t013_done: bool = false
 
@@ -119,6 +127,11 @@ func _ensure_materials_loaded() -> void:
 		_lod2_mats["podium"] = _make_lod2_pbr("res://assets/textures/hk_plaza_albedo.png", Color(0.74, 0.70, 0.66), 0.78, 0.04)
 		_lod2_mats["lowrise"] = _make_lod2_pbr("res://assets/textures/hk_mosaic_albedo.png", Color(0.82, 0.74, 0.64), 0.82, 0.02)
 		_lod2_mats["terrain"] = _make_lod2_pbr("res://assets/textures/hk_jungle_albedo.png", Color(0.78, 0.82, 0.74), 0.90, 0.0)
+	if _hdri_textures.is_empty():
+		for phase_k in HDRI_BY_PHASE.keys():
+			var tex := load(str(HDRI_BY_PHASE[phase_k])) as Texture2D
+			if tex != null:
+				_hdri_textures[phase_k] = tex
 
 
 func _make_lod2_pbr(tex_path: String, tint: Color, rough: float, metal: float) -> StandardMaterial3D:
@@ -319,6 +332,7 @@ func _apply_atmosphere(force_emit: bool) -> void:
 
 	if _world_env != null and _world_env.environment != null:
 		var env := _world_env.environment
+		var sky_pano_mat := env.sky.sky_material as PanoramaSkyMaterial if env.sky != null else null
 		var sky_shader_mat := env.sky.sky_material as ShaderMaterial if env.sky != null else null
 		var sky_proc_mat := env.sky.sky_material as ProceduralSkyMaterial if env.sky != null else null
 		var day_blend := clampf(smoothstep(0.05, 0.65, sun_elev), 0.0, 1.0)
@@ -334,7 +348,17 @@ func _apply_atmosphere(force_emit: bool) -> void:
 		top_col = top_col.lerp(Color(0.12, 0.14, 0.18), rain_intensity * 0.55)
 		hor_col = hor_col.lerp(Color(0.22, 0.25, 0.30), rain_intensity * 0.55)
 
-		if sky_shader_mat != null:
+		if sky_pano_mat != null:
+			var target_phase := _phase_for_hour(current_hour)
+			if target_phase != _active_hdri_phase or sky_pano_mat.panorama == null:
+				_active_hdri_phase = target_phase
+				var ptex := _hdri_textures.get(target_phase) as Texture2D
+				if ptex != null:
+					sky_pano_mat.panorama = ptex
+				if _reflection_probe != null:
+					update_reflection_probe(_last_probe_pos, true)
+			sky_pano_mat.energy_multiplier = lerpf(0.85, 1.18, day_blend) * (1.0 - rain_intensity * 0.25)
+		elif sky_shader_mat != null:
 			sky_shader_mat.set_shader_parameter("sky_top_color", top_col)
 			sky_shader_mat.set_shader_parameter("sky_horizon_color", hor_col)
 			sky_shader_mat.set_shader_parameter("ground_horizon_color", hor_col * 0.65)

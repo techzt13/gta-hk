@@ -1,7 +1,7 @@
 # T018 — Fix Car-Exit `W`-Backwards Bug & Upgrade to Real 2K/4K Poly Haven HDRI Skies + Scanned PBR
 
 - **ID:** T018
-- **Status:** todo
+- **Status:** done
 - **Owner:** antigravity
 - **Track:** A
 - **Paths:** `game/entities/player/player_controller.gd`, `tools/textures/fetch_polyhaven.py`, `game/assets/hdri/`, `game/assets/textures/polyhaven/`, `game/world/environment/`, `game/shaders/wet_asphalt.gdshader`, `game/shaders/hk_sidewalk.gdshader`, `game/shaders/hk_terrain.gdshader`

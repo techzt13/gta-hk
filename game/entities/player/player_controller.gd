@@ -45,6 +45,9 @@ var _anim_state: String = "idle"
 var _verify_t014: bool = false
 var _verify_t014_frames: int = 0
 var _verify_t014_done: bool = false
+var _verify_t018: bool = false
+var _verify_t018_frames: int = 0
+var _verify_t018_done: bool = false
 
 
 func _ready() -> void:
@@ -59,7 +62,9 @@ func _ready() -> void:
 	)
 	GameState.player_node = self
 	_bind_limbs()
-	_verify_t014 = OS.get_cmdline_user_args().has("--verify-t014")
+	var args := OS.get_cmdline_user_args()
+	_verify_t014 = args.has("--verify-t014")
+	_verify_t018 = args.has("--verify-t018")
 	if camera != null:
 		camera.current = true
 
@@ -79,12 +84,18 @@ func _bind_limbs() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _verify_t014 and not _verify_t014_done:
+	if (_verify_t014 and not _verify_t014_done) or (_verify_t018 and not _verify_t018_done):
 		if is_physics_processing():
-			_verify_t014_frames += 1
-			if _verify_t014_frames >= 12:
-				_verify_t014_done = true
-				_run_t014_verification()
+			if _verify_t014 and not _verify_t014_done:
+				_verify_t014_frames += 1
+				if _verify_t014_frames >= 12:
+					_verify_t014_done = true
+					_run_t014_verification()
+			if _verify_t018 and not _verify_t018_done:
+				_verify_t018_frames += 1
+				if _verify_t018_frames >= 6:
+					_verify_t018_done = true
+					_run_t018_verification()
 
 
 func active_gadget_name() -> String:
@@ -165,8 +176,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= gravity * delta
 
 	var input_vec := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var cam_basis := Basis(Vector3.UP, _yaw)
-	var move_dir := (cam_basis * Vector3(input_vec.x, 0.0, input_vec.y)).normalized()
+	var move_dir := compute_camera_move_dir(input_vec)
 
 	var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
 	if boost_ram_timer > 0.0:
@@ -271,6 +281,24 @@ func _update_limb_animation(delta: float, horiz_speed: float, sprinting: bool, o
 		_limb_leg_r.rotation = _limb_leg_r.rotation.lerp(leg_r_rot, blend)
 
 
+func compute_camera_move_dir(input_vec: Vector2) -> Vector3:
+	if input_vec.length_squared() < 0.0001:
+		return Vector3.ZERO
+	var cam_basis := camera_pivot.global_transform.basis if camera_pivot != null else global_transform.basis
+	var fwd := Vector3(-cam_basis.z.x, 0.0, -cam_basis.z.z)
+	if fwd.length_squared() > 0.0001:
+		fwd = fwd.normalized()
+	else:
+		fwd = Vector3(0.0, 0.0, -1.0)
+	var right := Vector3(cam_basis.x.x, 0.0, cam_basis.x.z)
+	if right.length_squared() > 0.0001:
+		right = right.normalized()
+	else:
+		right = Vector3(1.0, 0.0, 0.0)
+	var move_dir := right * input_vec.x - fwd * input_vec.y
+	return move_dir.normalized() if move_dir.length_squared() > 0.0001 else Vector3.ZERO
+
+
 func _can_vault() -> bool:
 	return (
 		vault_low_ray != null
@@ -363,13 +391,17 @@ func exit_vehicle() -> bool:
 	if seat != null:
 		exit_pos = seat.global_position + vehicle.global_transform.basis.x * 1.45 + Vector3(0.0, 0.2, 0.0)
 
+	var exit_yaw := vehicle.global_rotation.y
 	vehicle.set_driver(null)
 	_active_vehicle = null
 	global_position = exit_pos
-	global_rotation = Vector3(0.0, vehicle.global_rotation.y, 0.0)
+	global_rotation = Vector3.ZERO
+	_yaw = exit_yaw
+	if camera_pivot != null:
+		camera_pivot.rotation = Vector3(_pitch, _yaw, 0.0)
 	if visuals != null:
 		visuals.position = Vector3.ZERO
-		visuals.rotation = Vector3.ZERO
+		visuals.rotation = Vector3(0.0, _yaw, 0.0)
 	visible = true
 	if collision_shape != null:
 		collision_shape.disabled = false
@@ -471,4 +503,64 @@ func _run_t014_verification() -> void:
 	assert(exit_vehicle(), "Failed to exit taxi")
 
 	print("T014_CHARACTERS_VEHICLES_OK protagonist_limbs=7 ped_variants=3 vehicles_polished=%d" % presets_checked.size())
+	get_tree().quit(0)
+
+
+func _run_t018_verification() -> void:
+	# 1. Test 180-deg rotated car enter -> exit -> W forward movement
+	var vehicles := get_tree().get_nodes_in_group("vehicles")
+	assert(not vehicles.is_empty(), "Missing vehicles for T018 check")
+	var taxi := vehicles[0] as DriftVehicleController
+	assert(taxi != null, "Expected DriftVehicleController")
+	var orig_rot := taxi.global_rotation
+	taxi.global_rotation = Vector3(0.0, PI, 0.0)
+	assert(enter_vehicle(taxi), "Failed to enter rotated vehicle")
+	assert(exit_vehicle(), "Failed to exit rotated vehicle")
+	assert(global_rotation.length() < 0.01, "Player global_rotation must stay zeroed after exit")
+	assert(absf(angle_difference(_yaw, PI)) < 0.05, "Player _yaw should inherit car heading PI")
+	assert(absf(angle_difference(camera_pivot.rotation.y, PI)) < 0.05, "CameraPivot yaw should match exit heading PI")
+	assert(absf(angle_difference(visuals.rotation.y, PI)) < 0.05, "Visuals yaw should match exit heading PI")
+
+	var cam_fwd_xz := Vector3(-camera_pivot.global_transform.basis.z.x, 0.0, -camera_pivot.global_transform.basis.z.z).normalized()
+	var w_move_dir := compute_camera_move_dir(Vector2(0.0, -1.0))
+	var forward_dot := w_move_dir.dot(cam_fwd_xz)
+	assert(forward_dot > 0.95, "W moved wrong direction after 180-deg car exit (dot=%.3f)" % forward_dot)
+	taxi.global_rotation = orig_rot
+
+	# 2. Verify all 3 Poly Haven HDRIs & 15 PBR maps load cleanly
+	var hdri_count := 0
+	for hp in [
+		"res://assets/hdri/hk_sky_day.hdr",
+		"res://assets/hdri/hk_sky_sunset.hdr",
+		"res://assets/hdri/hk_sky_night.hdr",
+	]:
+		var htex := load(hp) as Texture2D
+		assert(htex != null, "Missing Poly Haven HDRI: " + hp)
+		hdri_count += 1
+
+	var pbr_count := 0
+	for prefix in ["asphalt", "paving", "plaza", "cliff", "forest"]:
+		for suffix in ["albedo", "normal", "roughness"]:
+			var tp := "res://assets/textures/polyhaven/%s_%s.jpg" % [prefix, suffix]
+			var ptex := load(tp) as Texture2D
+			assert(ptex != null, "Missing Poly Haven PBR map: " + tp)
+			pbr_count += 1
+
+	# 3. Verify PanoramaSkyMaterial switches cleanly across Day/Sunset/Night
+	var scene := get_tree().current_scene
+	var we := scene.get_node_or_null("EnvironmentRoot/HKEnvironmentRig/WorldEnvironment") as WorldEnvironment
+	var rig := scene.get_node_or_null("EnvironmentRoot/HKEnvironmentRig") as TimeOfDayController
+	assert(we != null and we.environment != null and we.environment.sky != null, "Missing WorldEnvironment sky")
+	var pano := we.environment.sky.sky_material as PanoramaSkyMaterial
+	assert(pano != null, "Expected PanoramaSkyMaterial on WorldEnvironment")
+	assert(rig != null, "Missing TimeOfDayController")
+	rig.set_preset_day()
+	var day_tex := pano.panorama
+	rig.set_preset_sunset()
+	var sunset_tex := pano.panorama
+	rig.set_preset_rainy_midnight()
+	var night_tex := pano.panorama
+	assert(day_tex != sunset_tex and sunset_tex != night_tex, "HDRI panorama should switch across day/sunset/night")
+
+	print("T018_CAR_EXIT_AND_PBR_OK dot=%.3f hdris=%d pbr_maps=%d" % [forward_dot, hdri_count, pbr_count])
 	get_tree().quit(0)

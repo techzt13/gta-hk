@@ -1,0 +1,21 @@
+{
+  "id": "20261218T025634Z-antigravity-098aac",
+  "timestamp": "2026-12-18T02:56:34Z",
+  "agent": "antigravity",
+  "host": "Zacks-MacBook-Air.local",
+  "repo_path": "/Users/zacktudor/gta-hk",
+  "summary": "Fixed car-exit W-backwards heading bug and upgraded to real CC0 2K Poly Haven HDRI skies (PanoramaSkyMaterial + ReflectionProbe) and scanned PBR ground textures; rebuilt GTA_HK.app and GTA_HK_macOS.dmg",
+  "task_id": "T018",
+  "files": [
+    "collab/tasks/T018-car-exit-fix-and-polyhaven-pbr.md",
+    "game/assets/hdri",
+    "game/assets/textures/polyhaven",
+    "game/entities/player/player_controller.gd",
+    "game/shaders/hk_sidewalk.gdshader",
+    "game/shaders/hk_terrain.gdshader",
+    "game/shaders/wet_asphalt.gdshader",
+    "game/world/environment",
+    "tools/textures/fetch_polyhaven.py"
+  ],
+  "source": "cli"
+}

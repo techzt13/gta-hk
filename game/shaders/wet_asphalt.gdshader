@@ -7,12 +7,17 @@ uniform vec4 line_white_color : source_color = vec4(0.86, 0.87, 0.89, 1.0);
 uniform vec4 line_yellow_color : source_color = vec4(0.76, 0.72, 0.58, 1.0);
 
 uniform bool show_road_markings = true;
+uniform float tex_scale : hint_range(0.02, 1.0) = 0.22;
 uniform float puddle_scale : hint_range(0.02, 0.4) = 0.085;
 uniform float puddle_coverage : hint_range(0.0, 1.0) = 0.58;
 
 uniform float night_factor : hint_range(0.0, 1.0) = 0.0;
 uniform float rain_intensity : hint_range(0.0, 1.0) = 0.0;
 uniform float wetness : hint_range(0.0, 1.0) = 0.2;
+
+uniform sampler2D asphalt_albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D asphalt_normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D asphalt_roughness_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -69,10 +74,14 @@ void vertex() {
 void fragment() {
 	float is_deck = step(0.65, world_normal.y);
 
-	// Darker realistic Hong Kong tarmac with aggregate grain
-	float grain = value_noise(world_pos.xz * 6.5) * 0.65 + value_noise(world_pos.xz * 24.0) * 0.35;
-	vec3 dry_col = dry_asphalt_color.rgb * 0.68 * (0.85 + 0.30 * grain);
-	vec3 wet_col = wet_asphalt_color.rgb * 0.72 * (0.88 + 0.22 * grain);
+	// Real 2K Poly Haven scanned asphalt PBR maps
+	vec2 tex_uv = world_pos.xz * tex_scale;
+	vec3 a_alb = texture(asphalt_albedo_tex, tex_uv).rgb;
+	vec2 a_nm = texture(asphalt_normal_tex, tex_uv).xy * 2.0 - 1.0;
+	float a_rough = texture(asphalt_roughness_tex, tex_uv).r;
+
+	vec3 dry_col = a_alb * dry_asphalt_color.rgb * 2.6;
+	vec3 wet_col = a_alb * wet_asphalt_color.rgb * 2.2;
 
 	// World-space puddle mask scaled by wetness (only on upward road deck)
 	float puddle_noise = fbm(world_pos.xz * puddle_scale);
@@ -94,13 +103,18 @@ void fragment() {
 		asphalt_col = mix(asphalt_col, line_yellow_color.rgb * wear * 0.75, curb_mask * 0.38);
 	}
 
-	// Normal perturbation on road deck; keep skirt face normal clean
+	// Normal perturbation from Poly Haven asphalt normal + rain ripples
 	vec2 rip = rain_ripple_normal(world_pos.xz, TIME) * puddle_mask;
-	vec3 deck_n_world = normalize(vec3(rip.x + (grain - 0.5) * 0.08 * (1.0 - puddle_mask), 1.0, rip.y + (grain - 0.5) * 0.08 * (1.0 - puddle_mask)));
+	vec3 deck_n_world = normalize(vec3(
+		rip.x + a_nm.x * 0.35 * (1.0 - puddle_mask),
+		1.0,
+		rip.y - a_nm.y * 0.35 * (1.0 - puddle_mask)
+	));
 	vec3 final_n_world = normalize(mix(world_normal, deck_n_world, is_deck));
 	NORMAL = normalize((VIEW_MATRIX * vec4(final_n_world, 0.0)).xyz);
 
-	float wet_rough = mix(0.78, 0.24, wetness);
+	float base_rough = clamp(a_rough, 0.35, 0.95);
+	float wet_rough = mix(base_rough, 0.22, wetness);
 	float final_rough = mix(0.86, mix(wet_rough, 0.04, puddle_mask), is_deck);
 
 	ALBEDO = asphalt_col * mix(1.0, 0.82, night_factor);

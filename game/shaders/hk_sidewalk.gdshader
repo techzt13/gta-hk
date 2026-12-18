@@ -59,11 +59,11 @@ void fragment() {
 		rough = mix(rough, 0.14, clamp(waterline * 0.8 + wetness * 0.5, 0.0, 1.0));
 	} else {
 		float is_top = step(0.65, v_world_normal.y);
-		// World-space XZ UVs with clean neutral HK light-grey granite/concrete paving tiles
-		vec2 pv_uv = v_world_pos.xz * 0.45;
+		// World-space XZ UVs (v_world_pos.xz * 0.45) with scanned Poly Haven concrete paving tiles
+		vec2 pv_uv = v_world_pos.xz * paving_uv_scale;
 		vec3 raw_alb = texture(paving_albedo_tex, pv_uv).rgb;
 		float luma = dot(raw_alb, vec3(0.299, 0.587, 0.114));
-		alb = vec3(luma) * vec3(1.12, 1.12, 1.10);
+		alb = mix(raw_alb, vec3(luma) * vec3(1.06, 1.06, 1.04), 0.72);
 		nm = texture(paving_normal_tex, pv_uv).xy * 2.0 - 1.0;
 		rough = texture(paving_roughness_tex, pv_uv).r;
 
