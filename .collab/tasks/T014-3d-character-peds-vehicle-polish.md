@@ -1,7 +1,7 @@
 # T014 — Articulated 3D Protagonist, Varied HK Pedestrians & Vehicle Visual Polish
 
 - **ID:** T014
-- **Status:** todo
+- **Status:** done
 - **Owner:** antigravity
 - **Track:** A
 - **Paths:** `tools/blender_assets/characters/`, `game/assets/characters/`, `game/entities/player/`, `game/entities/pedestrians/`, `game/entities/vehicles/`

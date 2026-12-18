@@ -1,7 +1,7 @@
 # T013 — PBR Buildings, Ground-Floor Shopfronts, Roof Masking & Multi-Layer Terrain
 
 - **ID:** T013
-- **Status:** todo
+- **Status:** done
 - **Owner:** antigravity
 - **Track:** A
 - **Paths:** `tools/textures/`, `game/assets/textures/`, `game/shaders/hk_building_facade.gdshader`, `game/shaders/hk_terrain.gdshader`, `game/shaders/hk_sidewalk.gdshader`, `game/shaders/parallax_interior.gdshader`, `game/world/environment/materials/`, `game/world/environment/time_of_day_controller.gd`

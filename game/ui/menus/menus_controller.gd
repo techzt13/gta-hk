@@ -58,6 +58,10 @@ func _ready() -> void:
 		or args.has("--verify-t008")
 		or args.has("--verify-t009")
 		or args.has("--verify-t010")
+		or args.has("--verify-t013")
+		or args.has("--verify-t014")
+		or args.has("--verify-t015")
+		or args.has("--verify-t016")
 	)
 
 	if any_verify:

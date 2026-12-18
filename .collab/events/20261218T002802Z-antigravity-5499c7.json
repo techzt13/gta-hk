@@ -1,0 +1,17 @@
+{
+  "id": "20261218T002802Z-antigravity-5499c7",
+  "timestamp": "2026-12-18T00:28:02Z",
+  "agent": "antigravity",
+  "host": "Zacks-MacBook-Air.local",
+  "repo_path": "/Users/zacktudor/gta-hk",
+  "summary": "Built 7 Blender HK street/forest props, 6 Cantonese neon textures, and MultiMeshInstance3D StreetDressing (1850 hillside trees, 1120 streetlamps, 320 guardrails, 120 palms, 698 neon signs, 10 dynamic OmniLight3D pools)",
+  "task_id": "T015",
+  "files": [
+    "collab/tasks/T015-dense-hk-streets-trees-neon.md",
+    "game/assets/props",
+    "game/world/landmark_spawner.gd",
+    "game/world/street_dressing.gd",
+    "tools/blender_assets/props"
+  ],
+  "source": "cli"
+}

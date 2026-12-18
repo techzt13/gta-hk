@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scenes/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://world/environment/hk_environment_rig.tscn" id="2_env_rig"]
@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://audio/audio_manager.gd" id="11_audio"]
 [ext_resource type="Script" path="res://assets/skyline/kowloon_skyline.gd" id="12_skyline"]
 [ext_resource type="PackedScene" path="res://ui/menus/menus_root.tscn" id="13_menus"]
+[ext_resource type="Script" path="res://world/street_dressing.gd" id="14_dressing"]
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_main")
@@ -29,6 +30,9 @@ target_node_path = NodePath("../../EntitiesRoot/Player")
 
 [node name="Landmarks" type="Node3D" parent="WorldRoot"]
 script = ExtResource("4_landmarks")
+
+[node name="StreetDressing" type="Node3D" parent="WorldRoot/Landmarks"]
+script = ExtResource("14_dressing")
 
 [node name="KowloonSkyline" type="Node3D" parent="WorldRoot"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1850)

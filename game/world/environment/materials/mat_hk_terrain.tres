@@ -1,0 +1,39 @@
+[gd_resource type="ShaderMaterial" load_steps=14 format=3]
+
+[ext_resource type="Shader" path="res://shaders/hk_terrain.gdshader" id="1_terrain"]
+[ext_resource type="Texture2D" path="res://assets/textures/hk_plaza_albedo.png" id="2_plz_alb"]
+[ext_resource type="Texture2D" path="res://assets/textures/hk_plaza_normal.png" id="3_plz_nrm"]
+[ext_resource type="Texture2D" path="res://assets/textures/hk_plaza_roughness.png" id="4_plz_rgh"]
+[ext_resource type="Texture2D" path="res://assets/textures/hk_jungle_albedo.png" id="5_jng_alb"]
+[ext_resource type="Texture2D" path="res://assets/textures/hk_jungle_normal.png" id="6_jng_nrm"]
+[ext_resource type="Texture2D" path="res://assets/textures/hk_jungle_roughness.png" id="7_jng_rgh"]
+[ext_resource type="Texture2D" path="res://assets/textures/hk_cliff_albedo.png" id="8_clf_alb"]
+[ext_resource type="Texture2D" path="res://assets/textures/hk_cliff_normal.png" id="9_clf_nrm"]
+[ext_resource type="Texture2D" path="res://assets/textures/hk_cliff_roughness.png" id="10_clf_rgh"]
+[ext_resource type="Texture2D" path="res://assets/textures/hk_seawall_albedo.png" id="11_sea_alb"]
+[ext_resource type="Texture2D" path="res://assets/textures/hk_seawall_normal.png" id="12_sea_nrm"]
+[ext_resource type="Texture2D" path="res://assets/textures/hk_seawall_roughness.png" id="13_sea_rgh"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_terrain")
+shader_parameter/urban_elevation_m = 22.0
+shader_parameter/tex_scale_urban = 0.085
+shader_parameter/tex_scale_jungle = 0.045
+shader_parameter/tex_scale_cliff = 0.065
+shader_parameter/normal_strength = 0.65
+shader_parameter/night_factor = 0.0
+shader_parameter/rain_intensity = 0.0
+shader_parameter/wetness = 0.0
+shader_parameter/plaza_albedo_tex = ExtResource("2_plz_alb")
+shader_parameter/plaza_normal_tex = ExtResource("3_plz_nrm")
+shader_parameter/plaza_roughness_tex = ExtResource("4_plz_rgh")
+shader_parameter/jungle_albedo_tex = ExtResource("5_jng_alb")
+shader_parameter/jungle_normal_tex = ExtResource("6_jng_nrm")
+shader_parameter/jungle_roughness_tex = ExtResource("7_jng_rgh")
+shader_parameter/cliff_albedo_tex = ExtResource("8_clf_alb")
+shader_parameter/cliff_normal_tex = ExtResource("9_clf_nrm")
+shader_parameter/cliff_roughness_tex = ExtResource("10_clf_rgh")
+shader_parameter/seawall_albedo_tex = ExtResource("11_sea_alb")
+shader_parameter/seawall_normal_tex = ExtResource("12_sea_nrm")
+shader_parameter/seawall_roughness_tex = ExtResource("13_sea_rgh")

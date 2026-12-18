@@ -1,7 +1,7 @@
 # T016 — Cinematic Sky Clouds, Dynamic Reflections, Dusk Mood & Final Release Rebuild
 
 - **ID:** T016
-- **Status:** todo
+- **Status:** done
 - **Owner:** antigravity
 - **Track:** A
 - **Paths:** `game/shaders/hk_sky.gdshader`, `game/world/environment/hk_world_environment.tres`, `game/world/environment/hk_environment_rig.tscn`, `game/scenes/main.gd`, `game/scenes/main.tscn`, `game/ui/menus/menus_controller.gd`

@@ -1,0 +1,18 @@
+{
+  "id": "20261217T114844Z-antigravity-129fe1",
+  "timestamp": "2026-12-17T11:48:44Z",
+  "agent": "antigravity",
+  "host": "Zacks-MacBook-Air.local",
+  "repo_path": "/Users/zacktudor/gta-hk",
+  "summary": "Built articulated Blender protagonist & 3 HK pedestrians with rain umbrellas and limb animation, plus polished vehicle headlights, brake glow, taxi roof sign, police omni lightbar, and drift smoke",
+  "task_id": "T014",
+  "files": [
+    "collab/tasks/T014-3d-character-peds-vehicle-polish.md",
+    "game/assets/characters",
+    "game/entities/pedestrians",
+    "game/entities/player",
+    "game/entities/vehicles",
+    "tools/blender_assets/characters/build_characters.py"
+  ],
+  "source": "cli"
+}

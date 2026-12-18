@@ -35,6 +35,13 @@ var _packed_cache: Dictionary = {}
 func _ready() -> void:
 	EventBus.time_of_day_changed.connect(_on_time_of_day_changed)
 	_spawn_from_manifest()
+	if get_node_or_null("StreetDressing") == null:
+		var dressing_script := load("res://world/street_dressing.gd") as Script
+		if dressing_script != null:
+			var dressing := dressing_script.new() as Node3D
+			if dressing != null:
+				dressing.name = "StreetDressing"
+				add_child(dressing)
 	_on_time_of_day_changed(GameState.time_of_day_hour, GameState.time_phase)
 
 

@@ -1,6 +1,12 @@
-[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+[gd_resource type="ShaderMaterial" load_steps=8 format=3]
 
 [ext_resource type="Shader" path="res://shaders/parallax_interior.gdshader" id="1_parallax"]
+[ext_resource type="Texture2D" path="res://assets/textures/hk_glass_albedo.png" id="2_glass_alb"]
+[ext_resource type="Texture2D" path="res://assets/textures/hk_glass_normal.png" id="3_glass_nrm"]
+[ext_resource type="Texture2D" path="res://assets/textures/hk_glass_roughness.png" id="4_glass_rgh"]
+[ext_resource type="Texture2D" path="res://assets/textures/hk_roof_albedo.png" id="5_roof_alb"]
+[ext_resource type="Texture2D" path="res://assets/textures/hk_roof_normal.png" id="6_roof_nrm"]
+[ext_resource type="Texture2D" path="res://assets/textures/hk_roof_roughness.png" id="7_roof_rgh"]
 
 [resource]
 render_priority = 0
@@ -18,3 +24,9 @@ shader_parameter/emission_strength = 1.95
 shader_parameter/night_factor = 0.0
 shader_parameter/rain_intensity = 0.0
 shader_parameter/wetness = 0.0
+shader_parameter/glass_albedo_tex = ExtResource("2_glass_alb")
+shader_parameter/glass_normal_tex = ExtResource("3_glass_nrm")
+shader_parameter/glass_roughness_tex = ExtResource("4_glass_rgh")
+shader_parameter/roof_albedo_tex = ExtResource("5_roof_alb")
+shader_parameter/roof_normal_tex = ExtResource("6_roof_nrm")
+shader_parameter/roof_roughness_tex = ExtResource("7_roof_rgh")

@@ -1,0 +1,19 @@
+{
+  "id": "20261217T114321Z-antigravity-3a5820",
+  "timestamp": "2026-12-17T11:43:21Z",
+  "agent": "antigravity",
+  "host": "Zacks-MacBook-Air.local",
+  "repo_path": "/Users/zacktudor/gta-hk",
+  "summary": "Generated 27 1024x1024 HK PBR textures, added roof masking and upgraded all 4 building archetypes, multi-layer triplanar terrain, sidewalks, and seawalls",
+  "task_id": "T013",
+  "files": [
+    "collab/tasks/T013-pbr-buildings-terrain-textures.md",
+    "game/assets/textures",
+    "game/scenes/main.gd",
+    "game/shaders",
+    "game/world/environment/materials",
+    "game/world/environment/time_of_day_controller.gd",
+    "tools/textures/generate_pbr_textures.py"
+  ],
+  "source": "cli"
+}

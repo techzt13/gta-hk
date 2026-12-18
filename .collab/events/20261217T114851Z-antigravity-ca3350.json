@@ -1,0 +1,27 @@
+{
+  "id": "20261217T114851Z-antigravity-ca3350",
+  "timestamp": "2026-12-17T11:48:51Z",
+  "agent": "antigravity",
+  "host": "Zacks-MacBook-Air.local",
+  "repo_path": "/Users/zacktudor/gta-hk",
+  "summary": "Antigravity updated 15 file(s) (task: Follow AGENTS.md, docs/INTERFACES.md, and .collab/tasks/T014-3d-character-peds-vehicle-polish.md. Check `python3 tool...)",
+  "task_id": "",
+  "files": [
+    "collab/tasks/T014-3d-character-peds-vehicle-polish.md",
+    "game/assets/characters/hk_ped_casual.glb",
+    "game/assets/characters/hk_ped_casual.glb.import",
+    "game/assets/characters/hk_ped_streetwear.glb",
+    "game/assets/characters/hk_ped_streetwear.glb.import",
+    "game/assets/characters/hk_ped_suit.glb",
+    "game/assets/characters/hk_ped_suit.glb.import",
+    "game/assets/characters/hk_protagonist.glb",
+    "game/assets/characters/hk_protagonist.glb.import",
+    "game/entities/pedestrians/pedestrian_manager.gd",
+    "game/entities/player/player.tscn",
+    "game/entities/player/player_controller.gd",
+    "game/entities/vehicles/drift_vehicle_controller.gd",
+    "game/entities/vehicles/vehicle_base.tscn",
+    "tools/blender_assets/characters/build_characters.py"
+  ],
+  "source": "agy-hook"
+}

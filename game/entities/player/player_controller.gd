@@ -32,6 +32,20 @@ var _yaw: float = 0.0
 var _pitch: float = -0.25
 var _active_vehicle: DriftVehicleController = null
 
+var _limb_hips: Node3D = null
+var _limb_torso: Node3D = null
+var _limb_head: Node3D = null
+var _limb_arm_l: Node3D = null
+var _limb_arm_r: Node3D = null
+var _limb_leg_l: Node3D = null
+var _limb_leg_r: Node3D = null
+var _hips_rest_y: float = 0.92
+var _anim_time: float = 0.0
+var _anim_state: String = "idle"
+var _verify_t014: bool = false
+var _verify_t014_frames: int = 0
+var _verify_t014_done: bool = false
+
 
 func _ready() -> void:
 	add_to_group("player")
@@ -44,8 +58,33 @@ func _ready() -> void:
 		| GameState.LAYER_TRIGGERS
 	)
 	GameState.player_node = self
+	_bind_limbs()
+	_verify_t014 = OS.get_cmdline_user_args().has("--verify-t014")
 	if camera != null:
 		camera.current = true
+
+
+func _bind_limbs() -> void:
+	if visuals == null:
+		return
+	_limb_hips = visuals.find_child("Hips", true, false) as Node3D
+	_limb_torso = visuals.find_child("Torso", true, false) as Node3D
+	_limb_head = visuals.find_child("Head", true, false) as Node3D
+	_limb_arm_l = visuals.find_child("Arm_L", true, false) as Node3D
+	_limb_arm_r = visuals.find_child("Arm_R", true, false) as Node3D
+	_limb_leg_l = visuals.find_child("Leg_L", true, false) as Node3D
+	_limb_leg_r = visuals.find_child("Leg_R", true, false) as Node3D
+	if _limb_hips != null:
+		_hips_rest_y = _limb_hips.position.y
+
+
+func _process(_delta: float) -> void:
+	if _verify_t014 and not _verify_t014_done:
+		if is_physics_processing():
+			_verify_t014_frames += 1
+			if _verify_t014_frames >= 12:
+				_verify_t014_done = true
+				_run_t014_verification()
 
 
 func active_gadget_name() -> String:
@@ -95,7 +134,11 @@ func _physics_process(delta: float) -> void:
 	if _active_vehicle != null:
 		var seat := _active_vehicle.get_driver_seat()
 		if seat != null:
-			global_position = seat.global_position
+			global_transform = seat.global_transform
+			if visuals != null:
+				visuals.position = Vector3(0.0, -0.86, 0.0)
+				visuals.rotation = Vector3.ZERO
+		_update_limb_animation(delta, 0.0, false, true)
 		nearby_vehicle_prompt = ""
 		return
 
@@ -114,6 +157,7 @@ func _physics_process(delta: float) -> void:
 
 	if vault_timer > 0.0:
 		vault_timer = maxf(0.0, vault_timer - delta)
+		_update_limb_animation(delta, Vector2(velocity.x, velocity.z).length(), false, false)
 		move_and_slide()
 		return
 
@@ -143,7 +187,88 @@ func _physics_process(delta: float) -> void:
 		else:
 			velocity.y = jump_velocity
 
+	var horiz_speed := Vector2(velocity.x, velocity.z).length()
+	_update_limb_animation(delta, horiz_speed, Input.is_action_pressed("sprint"), is_on_floor())
 	move_and_slide()
+
+
+func _update_limb_animation(delta: float, horiz_speed: float, sprinting: bool, on_floor: bool) -> void:
+	_anim_time += delta
+	var blend := clampf(delta * 14.0, 0.0, 1.0)
+	var hips_y := _hips_rest_y
+	var torso_rot := Vector3.ZERO
+	var head_rot := Vector3.ZERO
+	var arm_l_rot := Vector3.ZERO
+	var arm_r_rot := Vector3.ZERO
+	var leg_l_rot := Vector3.ZERO
+	var leg_r_rot := Vector3.ZERO
+
+	if _active_vehicle != null:
+		_anim_state = "driving"
+		var steer_twist := clampf(_active_vehicle._steer_angle, -0.6, 0.6) * 0.45
+		torso_rot = Vector3(-0.10, 0.0, 0.0)
+		head_rot = Vector3(0.05, steer_twist * 0.4, 0.0)
+		arm_l_rot = Vector3(1.08 + steer_twist * 0.35, -0.22, -0.10)
+		arm_r_rot = Vector3(1.08 - steer_twist * 0.35, 0.22, 0.10)
+		leg_l_rot = Vector3(1.38, 0.06, 0.0)
+		leg_r_rot = Vector3(1.38, -0.06, 0.0)
+	elif melee_combo_timer > 0.35:
+		_anim_state = "attack"
+		var punch_pow := clampf((melee_combo_timer - 0.35) / 0.4, 0.0, 1.0)
+		if melee_combo_step == 2:
+			torso_rot = Vector3(-0.12, -0.35 * punch_pow, 0.0)
+			arm_l_rot = Vector3(1.65 * punch_pow, 0.15, 0.0)
+			arm_r_rot = Vector3(-0.45, 0.0, 0.15)
+			leg_r_rot = Vector3(0.35, 0.0, 0.0)
+			leg_l_rot = Vector3(-0.30, 0.0, 0.0)
+		else:
+			torso_rot = Vector3(-0.12, 0.38 * punch_pow, 0.0)
+			arm_r_rot = Vector3(1.65 * punch_pow, -0.15, 0.0)
+			arm_l_rot = Vector3(-0.45, 0.0, -0.15)
+			leg_l_rot = Vector3(0.35, 0.0, 0.0)
+			leg_r_rot = Vector3(-0.30, 0.0, 0.0)
+	elif vault_timer > 0.0 or not on_floor:
+		_anim_state = "vault" if vault_timer > 0.0 else "jump"
+		torso_rot = Vector3(-0.26 if vault_timer > 0.0 else -0.08, 0.0, 0.0)
+		arm_l_rot = Vector3(0.85, 0.0, -0.32)
+		arm_r_rot = Vector3(0.65, 0.0, 0.32)
+		leg_l_rot = Vector3(0.95, 0.0, 0.0)
+		leg_r_rot = Vector3(-0.55, 0.0, 0.0)
+	elif horiz_speed > 0.25:
+		_anim_state = "sprint" if sprinting else "walk"
+		var freq := 12.5 if sprinting else 7.6
+		var amp := 0.85 if sprinting else 0.50
+		var phase := _anim_time * freq
+		var swing := sin(phase)
+		hips_y = _hips_rest_y + absf(swing) * (0.05 if sprinting else 0.028)
+		torso_rot = Vector3(-0.22 if sprinting else -0.07, -swing * 0.10, 0.0)
+		head_rot = Vector3(0.10 if sprinting else 0.03, swing * 0.05, 0.0)
+		leg_l_rot = Vector3(swing * amp, 0.0, 0.0)
+		leg_r_rot = Vector3(-swing * amp, 0.0, 0.0)
+		arm_l_rot = Vector3(-swing * amp * 0.90, 0.0, -0.08)
+		arm_r_rot = Vector3(swing * amp * 0.90, 0.0, 0.08)
+	else:
+		_anim_state = "idle"
+		var breath := sin(_anim_time * 2.1)
+		torso_rot = Vector3(breath * 0.025, 0.0, 0.0)
+		head_rot = Vector3(sin(_anim_time * 1.1) * 0.03, sin(_anim_time * 0.65) * 0.06, 0.0)
+		arm_l_rot = Vector3(breath * 0.04, 0.0, -0.06)
+		arm_r_rot = Vector3(-breath * 0.04, 0.0, 0.06)
+
+	if _limb_hips != null:
+		_limb_hips.position.y = lerpf(_limb_hips.position.y, hips_y, blend)
+	if _limb_torso != null:
+		_limb_torso.rotation = _limb_torso.rotation.lerp(torso_rot, blend)
+	if _limb_head != null:
+		_limb_head.rotation = _limb_head.rotation.lerp(head_rot, blend)
+	if _limb_arm_l != null:
+		_limb_arm_l.rotation = _limb_arm_l.rotation.lerp(arm_l_rot, blend)
+	if _limb_arm_r != null:
+		_limb_arm_r.rotation = _limb_arm_r.rotation.lerp(arm_r_rot, blend)
+	if _limb_leg_l != null:
+		_limb_leg_l.rotation = _limb_leg_l.rotation.lerp(leg_l_rot, blend)
+	if _limb_leg_r != null:
+		_limb_leg_r.rotation = _limb_leg_r.rotation.lerp(leg_r_rot, blend)
 
 
 func _can_vault() -> bool:
@@ -213,13 +338,17 @@ func enter_vehicle(vehicle: DriftVehicleController) -> bool:
 	nearby_vehicle_prompt = ""
 	if collision_shape != null:
 		collision_shape.disabled = true
-	visible = false
+	visible = true
 	velocity = Vector3.ZERO
 	if camera != null:
 		camera.current = false
 	var seat := vehicle.get_driver_seat()
 	if seat != null:
-		global_position = seat.global_position
+		global_transform = seat.global_transform
+	if visuals != null:
+		visuals.position = Vector3(0.0, -0.86, 0.0)
+		visuals.rotation = Vector3.ZERO
+	_update_limb_animation(0.2, 0.0, false, true)
 	vehicle.set_driver(self)
 	GameState.set_player_vehicle(vehicle)
 	return true
@@ -237,6 +366,10 @@ func exit_vehicle() -> bool:
 	vehicle.set_driver(null)
 	_active_vehicle = null
 	global_position = exit_pos
+	global_rotation = Vector3(0.0, vehicle.global_rotation.y, 0.0)
+	if visuals != null:
+		visuals.position = Vector3.ZERO
+		visuals.rotation = Vector3.ZERO
 	visible = true
 	if collision_shape != null:
 		collision_shape.disabled = false
@@ -244,3 +377,98 @@ func exit_vehicle() -> bool:
 		camera.current = true
 	GameState.set_player_vehicle(null)
 	return true
+
+
+func _has_primitive_capsule_or_sphere(node: Node) -> bool:
+	if node is MeshInstance3D:
+		var m := (node as MeshInstance3D).mesh
+		if m is CapsuleMesh or m is SphereMesh:
+			return true
+	for child in node.get_children():
+		if _has_primitive_capsule_or_sphere(child):
+			return true
+	return false
+
+
+func _run_t014_verification() -> void:
+	for char_path in [
+		"res://assets/characters/hk_protagonist.glb",
+		"res://assets/characters/hk_ped_suit.glb",
+		"res://assets/characters/hk_ped_casual.glb",
+		"res://assets/characters/hk_ped_streetwear.glb",
+	]:
+		var ps := load(char_path) as PackedScene
+		assert(ps != null, "Missing Blender character GLB: " + char_path)
+
+	assert(not _has_primitive_capsule_or_sphere(visuals), "Player Visuals must not contain CapsuleMesh/SphereMesh")
+	var limbs := [_limb_hips, _limb_torso, _limb_head, _limb_arm_l, _limb_arm_r, _limb_leg_l, _limb_leg_r]
+	for limb in limbs:
+		assert(limb != null, "Missing articulated protagonist limb")
+
+	# Exercise procedural animation poses
+	_update_limb_animation(0.1, 0.0, false, true)
+	assert(_anim_state == "idle", "Expected idle state")
+	_update_limb_animation(0.15, 4.5, false, true)
+	assert(_anim_state == "walk", "Expected walk state")
+	_update_limb_animation(0.15, 9.0, true, true)
+	assert(_anim_state == "sprint", "Expected sprint state")
+	perform_melee_combo()
+	_update_limb_animation(0.1, 0.0, false, true)
+	assert(_anim_state == "attack", "Expected attack state")
+	melee_combo_timer = 0.0
+
+	# Verify PedestrianManager uses 3 GLB variants with animated limbs & rain umbrellas
+	var ped_mgr := get_tree().get_first_node_in_group("pedestrian_manager") as PedestrianManager
+	assert(ped_mgr != null, "Missing PedestrianManager")
+	assert(ped_mgr._pool.size() > 0, "Pedestrian pool is empty")
+	var variant_seen := {}
+	for slot in ped_mgr._pool:
+		var p_node := slot["node"] as Node3D
+		assert(not _has_primitive_capsule_or_sphere(p_node), "Pedestrian still uses primitive capsule/sphere")
+		assert(slot["leg_l"] != null and slot["leg_r"] != null and slot["umbrella"] != null, "Pedestrian missing limbs/umbrella")
+		variant_seen[int(slot.get("variant", -1))] = true
+	assert(variant_seen.size() == 3, "Expected 3 pedestrian variants, got %d" % variant_seen.size())
+
+	var prev_rain := GameState.rain_intensity
+	GameState.rain_intensity = 0.85
+	ped_mgr._physics_process(0.05)
+	assert((ped_mgr._pool[0]["umbrella"] as Node3D).visible, "Umbrella should be visible during rain")
+	GameState.rain_intensity = 0.0
+	ped_mgr._physics_process(0.05)
+	assert(not (ped_mgr._pool[0]["umbrella"] as Node3D).visible, "Umbrella should hide in dry weather")
+	GameState.rain_intensity = prev_rain
+
+	# Verify all 4 vehicle presets have polished lighting, wheels, and smoke
+	var vehicles := get_tree().get_nodes_in_group("vehicles")
+	var presets_checked := {}
+	var taxi_ref: DriftVehicleController = null
+	for vnode in vehicles:
+		var v := vnode as DriftVehicleController
+		if v == null:
+			continue
+		if presets_checked.has(v.vehicle_preset):
+			continue
+		presets_checked[v.vehicle_preset] = true
+		assert(v._headlight_spots.size() == 2, "Missing SpotLight3D headlights on " + v.vehicle_preset)
+		assert(v._taillight_mats.size() == 2 and v._brake_glow_light != null, "Missing taillight/brake bloom on " + v.vehicle_preset)
+		assert(v._wheels.size() == 4, "Missing 4 wheels on " + v.vehicle_preset)
+		assert(v._smoke_particles.size() == 2, "Missing rear drift smoke GPUParticles3D on " + v.vehicle_preset)
+		v.set_headlights(true)
+		assert(v._headlight_spots[0].visible, "Headlight spot failed to activate")
+		if v.vehicle_preset == "taxi":
+			taxi_ref = v
+			assert(v._taxi_roof_light != null, "Missing glowing HK Taxi roof sign")
+		elif v.vehicle_preset == "police":
+			assert(v._police_red_light != null and v._police_blue_light != null, "Missing Police OmniLight3D lightbar")
+			v.set_siren_active(true)
+			v._physics_process(0.08)
+			assert(v._police_red_light.light_energy > 1.0 or v._police_blue_light.light_energy > 1.0, "Police lightbar did not flash")
+			v.set_siren_active(false)
+
+	assert(presets_checked.size() >= 4 and taxi_ref != null, "Expected all 4 HK vehicle presets")
+	assert(enter_vehicle(taxi_ref), "Failed to seat protagonist in taxi")
+	assert(_anim_state == "driving", "Expected driving pose inside DriverSeat")
+	assert(exit_vehicle(), "Failed to exit taxi")
+
+	print("T014_CHARACTERS_VEHICLES_OK protagonist_limbs=7 ped_variants=3 vehicles_polished=%d" % presets_checked.size())
+	get_tree().quit(0)

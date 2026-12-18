@@ -41,13 +41,28 @@ environment = ExtResource("2_env")
 [node name="SunLight" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.866025, -0.25, 0.433013, 0, 0.866025, 0.5, -0.5, -0.433013, 0.75, 0, 120, 0)
 shadow_enabled = true
-directional_shadow_max_distance = 650.0
+shadow_bias = 0.08
+shadow_normal_bias = 1.6
+directional_shadow_mode = 2
+directional_shadow_blend_splits = true
+directional_shadow_max_distance = 520.0
 
 [node name="MoonLight" type="DirectionalLight3D" parent="."]
 visible = false
 light_color = Color(0.55, 0.7, 0.98, 1)
 light_energy = 0.4
+shadow_bias = 0.08
+shadow_normal_bias = 1.6
 directional_shadow_max_distance = 450.0
+
+[node name="CityReflectionProbe" type="ReflectionProbe" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 123.54, 32, -179.84)
+update_mode = 1
+intensity = 0.85
+max_distance = 180.0
+size = Vector3(260, 140, 260)
+ambient_mode = 1
+enable_shadows = false
 
 [node name="VictoriaHarbourOcean" type="MeshInstance3D" parent="."]
 mesh = SubResource("PlaneMesh_harbour")

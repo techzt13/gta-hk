@@ -3,13 +3,10 @@ class_name PedestrianManager
 ## Pools sidewalk Hong Kong pedestrians along urban streets that stroll and flee from fast cars or police heat.
 
 const CELL_SIZE := 500.0
-const OUTFIT_COLORS := [
-	Color(0.18, 0.24, 0.36),
-	Color(0.72, 0.22, 0.26),
-	Color(0.82, 0.78, 0.70),
-	Color(0.22, 0.44, 0.36),
-	Color(0.26, 0.26, 0.30),
-	Color(0.86, 0.58, 0.22),
+const PED_MODEL_PATHS := [
+	"res://assets/characters/hk_ped_suit.glb",
+	"res://assets/characters/hk_ped_casual.glb",
+	"res://assets/characters/hk_ped_streetwear.glb",
 ]
 
 @export var traffic_graph_path: String = "res://world/traffic_graph.json"
@@ -67,19 +64,23 @@ func _load_sidewalks() -> void:
 		_cell_edges[cell].append(idx)
 
 
+func _instantiate_ped_scene(res_path: String) -> Node3D:
+	if ResourceLoader.exists(res_path, "PackedScene"):
+		var packed := load(res_path) as PackedScene
+		if packed != null:
+			return packed.instantiate() as Node3D
+	var abs_path := ProjectSettings.globalize_path(res_path)
+	if FileAccess.file_exists(abs_path) or FileAccess.file_exists(res_path):
+		var gltf := GLTFDocument.new()
+		var state := GLTFState.new()
+		if gltf.append_from_file(abs_path, state) == OK:
+			return gltf.generate_scene(state) as Node3D
+	return null
+
+
 func _init_pool() -> void:
 	if _sidewalk_edges.is_empty():
 		return
-	var skin_mat := StandardMaterial3D.new()
-	skin_mat.albedo_color = Color(0.86, 0.72, 0.60)
-	skin_mat.roughness = 0.6
-
-	var outfit_mats: Array[StandardMaterial3D] = []
-	for col in OUTFIT_COLORS:
-		var om := StandardMaterial3D.new()
-		om.albedo_color = col
-		om.roughness = 0.72
-		outfit_mats.append(om)
 
 	for i in range(target_pedestrian_count):
 		var npc := Node3D.new()
@@ -90,23 +91,15 @@ func _init_pool() -> void:
 		visuals.name = "Visuals"
 		npc.add_child(visuals)
 
-		var torso := MeshInstance3D.new()
-		var tm := CapsuleMesh.new()
-		tm.radius = 0.22
-		tm.height = 1.15
-		tm.material = outfit_mats[i % outfit_mats.size()]
-		torso.mesh = tm
-		torso.position = Vector3(0.0, 0.68, 0.0)
-		visuals.add_child(torso)
+		var variant_idx := i % PED_MODEL_PATHS.size()
+		var model := _instantiate_ped_scene(PED_MODEL_PATHS[variant_idx])
+		if model != null:
+			model.name = "PedModel"
+			visuals.add_child(model)
 
-		var head := MeshInstance3D.new()
-		var hm := SphereMesh.new()
-		hm.radius = 0.16
-		hm.height = 0.32
-		hm.material = skin_mat
-		head.mesh = hm
-		head.position = Vector3(0.0, 1.48, 0.0)
-		visuals.add_child(head)
+		var umbrella := visuals.find_child("Umbrella", true, false) as Node3D
+		if umbrella != null:
+			umbrella.visible = false
 
 		var body := StaticBody3D.new()
 		body.collision_layer = GameState.LAYER_PEDESTRIANS
@@ -124,6 +117,14 @@ func _init_pool() -> void:
 		_pool.append({
 			"node": npc,
 			"visuals": visuals,
+			"variant": variant_idx,
+			"hips": visuals.find_child("Hips", true, false) as Node3D,
+			"torso": visuals.find_child("Torso", true, false) as Node3D,
+			"arm_l": visuals.find_child("Arm_L", true, false) as Node3D,
+			"arm_r": visuals.find_child("Arm_R", true, false) as Node3D,
+			"leg_l": visuals.find_child("Leg_L", true, false) as Node3D,
+			"leg_r": visuals.find_child("Leg_R", true, false) as Node3D,
+			"umbrella": umbrella,
 			"p0": Vector3.ZERO,
 			"p1": Vector3.ZERO,
 			"dir": 1.0,
@@ -148,9 +149,13 @@ func _physics_process(delta: float) -> void:
 	var flee_cnt := 0
 	var spawns_this_frame := 0
 
+	var is_raining := GameState.rain_intensity > 0.2
 	for i in range(_pool.size()):
 		var slot: Dictionary = _pool[i]
 		var npc := slot["node"] as Node3D
+		var umbrella := slot.get("umbrella") as Node3D
+		if umbrella != null:
+			umbrella.visible = is_raining
 
 		if bool(slot["active"]):
 			if npc.global_position.distance_to(focus) > recycle_radius_m:
@@ -169,9 +174,9 @@ func _physics_process(delta: float) -> void:
 		slot["fleeing"] = is_fleeing
 		if is_fleeing:
 			flee_cnt += 1
-			_step_flee(slot, delta, Vector3(threat.x, threat.y, threat.z) if threat.w > 0.5 else focus)
+			_step_flee(slot, delta, Vector3(threat.x, threat.y, threat.z) if threat.w > 0.5 else focus, is_raining)
 		else:
-			_step_stroll(slot, delta)
+			_step_stroll(slot, delta, is_raining)
 
 	active_pedestrian_count = active_cnt
 	fleeing_count = flee_cnt
@@ -219,7 +224,33 @@ func _try_spawn_slot(slot: Dictionary, focus: Vector3, focus_cell: Vector2i, see
 	return false
 
 
-func _step_stroll(slot: Dictionary, delta: float) -> void:
+func _animate_ped_limbs(slot: Dictionary, delta: float, is_fleeing: bool, is_raining: bool) -> void:
+	var rate := 13.5 if is_fleeing else 6.8
+	var amp := 0.78 if is_fleeing else 0.44
+	var phase := float(slot["bob_phase"]) + delta * rate
+	slot["bob_phase"] = phase
+	var swing := sin(phase)
+	(slot["visuals"] as Node3D).position.y = absf(swing) * (0.06 if is_fleeing else 0.03)
+
+	var leg_l := slot.get("leg_l") as Node3D
+	var leg_r := slot.get("leg_r") as Node3D
+	var arm_l := slot.get("arm_l") as Node3D
+	var arm_r := slot.get("arm_r") as Node3D
+	var torso := slot.get("torso") as Node3D
+
+	if leg_l != null:
+		leg_l.rotation.x = swing * amp
+	if leg_r != null:
+		leg_r.rotation.x = -swing * amp
+	if arm_l != null:
+		arm_l.rotation.x = -swing * amp * 0.85
+	if arm_r != null:
+		arm_r.rotation.x = 0.82 if is_raining else (swing * amp * 0.85)
+	if torso != null:
+		torso.rotation.x = -0.18 if is_fleeing else -0.04
+
+
+func _step_stroll(slot: Dictionary, delta: float, is_raining: bool = false) -> void:
 	var a: Vector3 = slot["p0"]
 	var b: Vector3 = slot["p1"]
 	var seg_len := maxf(1.0, Vector2(b.x - a.x, b.z - a.z).length())
@@ -246,12 +277,10 @@ func _step_stroll(slot: Dictionary, delta: float) -> void:
 	if look_dir.length() > 0.05:
 		npc.look_at(pos + look_dir.normalized() * 3.0, Vector3.UP)
 
-	var phase := float(slot["bob_phase"]) + delta * 6.5
-	slot["bob_phase"] = phase
-	(slot["visuals"] as Node3D).position.y = absf(sin(phase)) * 0.05
+	_animate_ped_limbs(slot, delta, false, is_raining)
 
 
-func _step_flee(slot: Dictionary, delta: float, threat_pos: Vector3) -> void:
+func _step_flee(slot: Dictionary, delta: float, threat_pos: Vector3, is_raining: bool = false) -> void:
 	var npc := slot["node"] as Node3D
 	var away := npc.global_position - threat_pos
 	away.y = 0.0
@@ -265,9 +294,7 @@ func _step_flee(slot: Dictionary, delta: float, threat_pos: Vector3) -> void:
 	npc.global_position = pos
 	npc.look_at(pos + away * 3.0, Vector3.UP)
 
-	var phase := float(slot["bob_phase"]) + delta * 14.0
-	slot["bob_phase"] = phase
-	(slot["visuals"] as Node3D).position.y = absf(sin(phase)) * 0.09
+	_animate_ped_limbs(slot, delta, true, is_raining)
 
 
 func _find_panic_threat(focus: Vector3) -> Vector4:

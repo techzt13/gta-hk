@@ -1,7 +1,7 @@
 # T015 — Dense HK Street Dressing, Victoria Peak Forest Canopy & Neon Corridors
 
 - **ID:** T015
-- **Status:** todo
+- **Status:** done
 - **Owner:** antigravity
 - **Track:** A
 - **Paths:** `tools/blender_assets/props/`, `game/assets/props/`, `game/world/street_dressing.gd`, `game/world/landmark_spawner.gd`

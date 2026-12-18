@@ -96,6 +96,13 @@ var _headlight_mats: Array[StandardMaterial3D] = []
 var _taillight_mats: Array[StandardMaterial3D] = []
 var _beacon_red: StandardMaterial3D = null
 var _beacon_blue: StandardMaterial3D = null
+var _light_effects: Node3D = null
+var _brake_glow_light: OmniLight3D = null
+var _taxi_roof_light: OmniLight3D = null
+var _taxi_roof_mat: StandardMaterial3D = null
+var _police_red_light: OmniLight3D = null
+var _police_blue_light: OmniLight3D = null
+var _headlights_manual_override: bool = false
 var _chase_rig: Node3D = null
 var _chase_camera: Camera3D = null
 var _smoke_particles: Array[GPUParticles3D] = []
@@ -132,6 +139,10 @@ func _ready() -> void:
 	_setup_model_and_nodes()
 	_setup_chase_camera()
 	_setup_skid_trail()
+
+	if EventBus != null:
+		EventBus.time_of_day_changed.connect(_on_time_of_day_changed)
+	_on_time_of_day_changed(GameState.time_of_day_hour, GameState.time_phase)
 
 	if is_police:
 		set_siren_active(false)
@@ -181,6 +192,12 @@ func _setup_model_and_nodes() -> void:
 
 	_ensure_collision_shape()
 
+	_light_effects = get_node_or_null("LightEffects") as Node3D
+	if _light_effects == null:
+		_light_effects = Node3D.new()
+		_light_effects.name = "LightEffects"
+		add_child(_light_effects)
+
 	# Discover light materials
 	if _chassis != null and _chassis.mesh != null:
 		for i in range(_chassis.mesh.get_surface_count()):
@@ -189,9 +206,11 @@ func _setup_model_and_nodes() -> void:
 				continue
 			if mat.resource_name == "BeaconRed":
 				_beacon_red = mat.duplicate() as StandardMaterial3D
+				_beacon_red.emission_enabled = true
 				_chassis.set_surface_override_material(i, _beacon_red)
 			elif mat.resource_name == "BeaconBlue":
 				_beacon_blue = mat.duplicate() as StandardMaterial3D
+				_beacon_blue.emission_enabled = true
 				_chassis.set_surface_override_material(i, _beacon_blue)
 
 	for lname in ["Headlight_L", "Headlight_R"]:
@@ -201,17 +220,21 @@ func _setup_model_and_nodes() -> void:
 				var m := hl.get_active_material(0)
 				if m is StandardMaterial3D:
 					var dup := (m as StandardMaterial3D).duplicate() as StandardMaterial3D
+					dup.emission_enabled = true
+					dup.emission = Color(1.0, 0.96, 0.86)
 					hl.set_surface_override_material(0, dup)
 					_headlight_mats.append(dup)
 			var spot := SpotLight3D.new()
 			spot.name = "%s_Spot" % lname
-			spot.position = hl.position + Vector3(0.0, 0.0, -0.15)
-			spot.spot_range = 36.0
-			spot.spot_angle = 38.0
-			spot.light_energy = 3.2
-			spot.light_color = Color(1.0, 0.96, 0.85)
+			spot.position = hl.position + Vector3(0.0, 0.04, -0.18)
+			spot.rotation_degrees = Vector3(-6.0, 0.0, 0.0)
+			spot.spot_range = 48.0
+			spot.spot_angle = 40.0
+			spot.spot_attenuation = 1.15
+			spot.light_energy = 5.5
+			spot.light_color = Color(1.0, 0.96, 0.86)
 			spot.visible = false
-			add_child(spot)
+			_light_effects.add_child(spot)
 			_headlight_spots.append(spot)
 
 	for tname in ["Taillight_L", "Taillight_R"]:
@@ -220,8 +243,58 @@ func _setup_model_and_nodes() -> void:
 			var m := tl.get_active_material(0)
 			if m is StandardMaterial3D:
 				var dup := (m as StandardMaterial3D).duplicate() as StandardMaterial3D
+				dup.emission_enabled = true
+				dup.emission = Color(1.0, 0.08, 0.06)
 				tl.set_surface_override_material(0, dup)
 				_taillight_mats.append(dup)
+
+	_brake_glow_light = OmniLight3D.new()
+	_brake_glow_light.name = "BrakeGlowLight"
+	_brake_glow_light.position = Vector3(0.0, 0.65, 2.38)
+	_brake_glow_light.light_color = Color(1.0, 0.10, 0.08)
+	_brake_glow_light.omni_range = 4.2
+	_brake_glow_light.light_energy = 0.0
+	_light_effects.add_child(_brake_glow_light)
+
+	if vehicle_preset == "taxi":
+		var roof_glow := MeshInstance3D.new()
+		roof_glow.name = "TaxiRoofGlowMesh"
+		var rbox := BoxMesh.new()
+		rbox.size = Vector3(0.46, 0.14, 0.18)
+		_taxi_roof_mat = StandardMaterial3D.new()
+		_taxi_roof_mat.albedo_color = Color(0.95, 0.28, 0.16)
+		_taxi_roof_mat.emission_enabled = true
+		_taxi_roof_mat.emission = Color(1.0, 0.62, 0.22)
+		_taxi_roof_mat.emission_energy_multiplier = 2.6
+		rbox.material = _taxi_roof_mat
+		roof_glow.mesh = rbox
+		roof_glow.position = Vector3(0.0, 1.65, -0.06)
+		_light_effects.add_child(roof_glow)
+
+		_taxi_roof_light = OmniLight3D.new()
+		_taxi_roof_light.name = "TaxiRoofLight"
+		_taxi_roof_light.position = Vector3(0.0, 1.82, -0.06)
+		_taxi_roof_light.light_color = Color(1.0, 0.72, 0.28)
+		_taxi_roof_light.omni_range = 4.8
+		_taxi_roof_light.light_energy = 1.6
+		_light_effects.add_child(_taxi_roof_light)
+
+	if is_police:
+		_police_red_light = OmniLight3D.new()
+		_police_red_light.name = "PoliceBeaconRedLight"
+		_police_red_light.position = Vector3(-0.38, 1.72, -0.08)
+		_police_red_light.light_color = Color(1.0, 0.06, 0.12)
+		_police_red_light.omni_range = 16.0
+		_police_red_light.light_energy = 0.0
+		_light_effects.add_child(_police_red_light)
+
+		_police_blue_light = OmniLight3D.new()
+		_police_blue_light.name = "PoliceBeaconBlueLight"
+		_police_blue_light.position = Vector3(0.38, 1.72, -0.08)
+		_police_blue_light.light_color = Color(0.10, 0.48, 1.0)
+		_police_blue_light.omni_range = 16.0
+		_police_blue_light.light_energy = 0.0
+		_light_effects.add_child(_police_blue_light)
 
 	# Setup 4 wheel raycasts + rear tire smoke particles
 	var wheel_specs := [
@@ -234,6 +307,8 @@ func _setup_model_and_nodes() -> void:
 		var wname: String = ws[0]
 		var is_front: bool = ws[1]
 		var wnode := model_root_node.get_node_or_null(wname) as MeshInstance3D
+		if wnode != null:
+			wnode.rotation_order = EULER_ORDER_YXZ
 		var wpos := wnode.position if wnode != null else Vector3(0.85 if wname.ends_with("R") else -0.85, 0.34, -1.35 if is_front else 1.35)
 		var wradius := wnode.position.y if (wnode != null and wnode.position.y > 0.1) else 0.34
 
@@ -253,6 +328,7 @@ func _setup_model_and_nodes() -> void:
 			"radius": wradius,
 			"is_front": is_front,
 			"prev_comp": 0.0,
+			"spin": 0.0,
 		})
 
 		if not is_front:
@@ -301,25 +377,31 @@ func _create_tire_smoke_emitter(wname: String) -> GPUParticles3D:
 	var gp := GPUParticles3D.new()
 	gp.name = "%s_Smoke" % wname
 	gp.emitting = false
-	gp.amount = 24
-	gp.lifetime = 0.55
+	gp.amount = 36
+	gp.lifetime = 0.75
 	var pmat := ParticleProcessMaterial.new()
-	pmat.direction = Vector3(0.0, 1.0, 0.6)
-	pmat.spread = 28.0
-	pmat.initial_velocity_min = 0.8
-	pmat.initial_velocity_max = 2.2
-	pmat.gravity = Vector3(0.0, 1.2, 0.0)
-	pmat.scale_min = 0.35
-	pmat.scale_max = 0.95
+	pmat.direction = Vector3(0.0, 1.0, 0.65)
+	pmat.spread = 32.0
+	pmat.initial_velocity_min = 0.9
+	pmat.initial_velocity_max = 2.6
+	pmat.gravity = Vector3(0.0, 1.3, 0.0)
+	pmat.scale_min = 0.42
+	pmat.scale_max = 1.25
+	var grad := Gradient.new()
+	grad.colors = PackedColorArray([Color(0.88, 0.90, 0.94, 0.45), Color(0.84, 0.86, 0.90, 0.0)])
+	var grad_tex := GradientTexture1D.new()
+	grad_tex.gradient = grad
+	pmat.color_ramp = grad_tex
 	gp.process_material = pmat
 	var quad := QuadMesh.new()
 	var smat := StandardMaterial3D.new()
 	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	smat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	smat.albedo_color = Color(0.82, 0.84, 0.88, 0.32)
+	smat.vertex_color_use_as_albedo = true
+	smat.albedo_color = Color(0.88, 0.90, 0.94, 0.45)
 	quad.material = smat
-	quad.size = Vector2(0.45, 0.45)
+	quad.size = Vector2(0.55, 0.55)
 	gp.draw_pass_1 = quad
 	return gp
 
@@ -354,12 +436,23 @@ func _setup_skid_trail() -> void:
 	add_child(skid_mi)
 
 
+func _on_time_of_day_changed(_hour: float, phase_name: String) -> void:
+	var is_dark := phase_name != "day"
+	if not _headlights_manual_override and driver != null:
+		set_headlights(is_dark)
+	if _taxi_roof_light != null:
+		_taxi_roof_light.light_energy = 1.9 if is_dark else 0.45
+	if _taxi_roof_mat != null:
+		_taxi_roof_mat.emission_energy_multiplier = 3.8 if is_dark else 0.8
+
+
 func set_driver(driver_node: Node3D) -> void:
 	driver = driver_node
 	_use_ai_inputs = false
 	_input_override_active = false
+	_headlights_manual_override = false
 	if driver != null:
-		set_headlights(true)
+		set_headlights(GameState.time_phase != "day" or driver != null)
 		if _chase_camera != null:
 			_chase_camera.current = true
 	else:
@@ -402,7 +495,7 @@ func set_headlights(enabled: bool) -> void:
 	for spot in _headlight_spots:
 		spot.visible = enabled
 	for hmat in _headlight_mats:
-		hmat.emission_energy_multiplier = 3.2 if enabled else 0.3
+		hmat.emission_energy_multiplier = 4.6 if enabled else 0.25
 
 
 func set_siren_active(active: bool) -> void:
@@ -412,6 +505,10 @@ func set_siren_active(active: bool) -> void:
 			_beacon_red.emission_energy_multiplier = 0.2
 		if _beacon_blue != null:
 			_beacon_blue.emission_energy_multiplier = 0.2
+		if _police_red_light != null:
+			_police_red_light.light_energy = 0.0
+		if _police_blue_light != null:
+			_police_blue_light.light_energy = 0.0
 
 
 func _physics_process(delta: float) -> void:
@@ -433,6 +530,7 @@ func _physics_process(delta: float) -> void:
 		handbrake = Input.is_action_pressed("jump_drift")
 		boost_req = Input.is_action_pressed("sprint")
 		if Input.is_action_just_pressed("headlights"):
+			_headlights_manual_override = true
 			set_headlights(not headlights_on)
 		if Input.is_action_just_pressed("siren") and is_police:
 			set_siren_active(not siren_active)
@@ -509,14 +607,15 @@ func _physics_process(delta: float) -> void:
 				apply_force(-w_fwd * v_long * mass * 0.08, offset)
 
 		w["prev_comp"] = comp
+		w["spin"] = fmod(float(w["spin"]) - (forward_speed / maxf(wradius, 0.2)) * delta, TAU)
 		if wnode != null:
 			wnode.position.y = rest_pos.y + comp * 0.55
 			if is_front:
 				wnode.rotation.y = _steer_angle
-			wnode.rotation.x = _wheel_spin
+			wnode.rotation.x = float(w["spin"])
 
 		if not is_front:
-			var emit_smoke := grounded and (handbrake or absf(lateral_speed) > 2.4) and speed_mps > 3.0
+			var emit_smoke := grounded and (handbrake or absf(lateral_speed) > 2.4 or is_boosting) and speed_mps > 3.0
 			if rear_idx < _smoke_particles.size():
 				_smoke_particles[rear_idx].emitting = emit_smoke
 			var wheel_world := global_transform * Vector3(rest_pos.x, 0.04, rest_pos.z)
@@ -541,16 +640,23 @@ func _physics_process(delta: float) -> void:
 
 	# Brake lights & Police beacons
 	var braking := (throttle < -0.05 and forward_speed > 0.5) or handbrake
+	var running_tail := 1.8 if (headlights_on or GameState.time_phase != "day") else 0.45
 	for tmat in _taillight_mats:
-		tmat.emission_energy_multiplier = 4.2 if braking else 1.2
+		tmat.emission_energy_multiplier = 6.2 if braking else running_tail
+	if _brake_glow_light != null:
+		_brake_glow_light.light_energy = 2.6 if braking else (0.55 if headlights_on else 0.0)
 
 	if is_police and siren_active:
-		_beacon_phase += delta * 9.0
+		_beacon_phase += delta * 10.0
 		var red_on := sin(_beacon_phase) > 0.0
 		if _beacon_red != null:
-			_beacon_red.emission_energy_multiplier = 6.5 if red_on else 0.25
+			_beacon_red.emission_energy_multiplier = 7.0 if red_on else 0.25
 		if _beacon_blue != null:
-			_beacon_blue.emission_energy_multiplier = 0.25 if red_on else 6.5
+			_beacon_blue.emission_energy_multiplier = 0.25 if red_on else 7.0
+		if _police_red_light != null:
+			_police_red_light.light_energy = 7.5 if red_on else 0.0
+		if _police_blue_light != null:
+			_police_blue_light.light_energy = 0.0 if red_on else 7.5
 
 	_update_chase_camera(delta, speed_mps)
 	_rebuild_skid_mesh()

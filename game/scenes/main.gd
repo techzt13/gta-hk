@@ -21,6 +21,7 @@ var _spawn_road_dir: Vector3 = Vector3(0.89, 0.0, 0.45).normalized()
 var _initial_grounding_done: bool = false
 var _time_preset_idx: int = 1  # 0=day, 1=sunset, 2=rainy_midnight
 var _verify_mode: bool = false
+var _verify_t016: bool = false
 var _verify_frames: int = 0
 var _verify_done: bool = false
 
@@ -30,6 +31,7 @@ func _ready() -> void:
 	assert(GameState != null, "GameState autoload must be initialized.")
 
 	_verify_mode = OS.get_cmdline_user_args().has("--verify-t007")
+	_verify_t016 = OS.get_cmdline_user_args().has("--verify-t016")
 	if overview_camera != null:
 		overview_camera.current = false
 		overview_camera.visible = false
@@ -63,9 +65,11 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	var focus := _get_active_focus_position()
 	if is_instance_valid(rain_particles):
-		var focus := _get_active_focus_position()
 		rain_particles.global_position = Vector3(focus.x, focus.y + 26.0, focus.z)
+	if env_rig != null and env_rig.has_method("update_reflection_probe"):
+		env_rig.update_reflection_probe(focus)
 
 
 func _physics_process(_delta: float) -> void:
@@ -78,10 +82,14 @@ func _physics_process(_delta: float) -> void:
 				_initial_grounding_done = true
 		return
 
-	if _verify_mode and not _verify_done:
+	if (_verify_mode or _verify_t016) and not _verify_done:
 		_verify_frames += 1
 		if _verify_frames >= 6:
-			_run_integration_verification()
+			_verify_done = true
+			if _verify_t016:
+				_run_t016_verification()
+			else:
+				_run_integration_verification()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -159,10 +167,6 @@ func _on_player_exited_vehicle(_vehicle: Node3D) -> void:
 
 func _on_chunk_loaded(chunk_node: Node) -> void:
 	if chunk_node == null:
-		return
-	var cname := chunk_node.name.to_lower()
-	var cpath := chunk_node.scene_file_path.to_lower()
-	if cname.ends_with("_lod2") or cpath.contains("_lod2"):
 		return
 	if env_rig != null and env_rig.has_method("apply_lookdev_materials"):
 		env_rig.apply_lookdev_materials(chunk_node)
@@ -328,4 +332,40 @@ func _run_integration_verification() -> void:
 		]
 	)
 	print("T012_STARTUP_FIX_OK max_loads=%d max_in_flight=%d defer_lod2=%d" % [world_streamer.max_loads_per_frame, world_streamer.max_in_flight_loads, world_streamer.defer_lod2_frames])
+	get_tree().quit(0)
+
+
+func _run_t016_verification() -> void:
+	assert(world_env != null and world_env.environment != null and world_env.environment.sky != null, "Missing Sky environment")
+	var sky_mat := world_env.environment.sky.sky_material as ShaderMaterial
+	assert(sky_mat != null and sky_mat.shader != null, "Expected ShaderMaterial sky")
+	assert(sky_mat.shader.resource_path == "res://shaders/hk_sky.gdshader", "Expected hk_sky.gdshader")
+	assert(world_env.environment.tonemap_mode == Environment.TONE_MAPPER_AGX, "Expected AgX tonemapper")
+	assert(not world_env.environment.sdfgi_enabled, "Default Medium preset should keep SDFGI off")
+
+	var probe := env_rig.get_node_or_null("CityReflectionProbe") as ReflectionProbe
+	assert(probe != null, "Missing CityReflectionProbe in HKEnvironmentRig")
+	assert(probe.update_mode == ReflectionProbe.UPDATE_ONCE, "ReflectionProbe should use UPDATE_ONCE")
+	var base_pos := _get_active_focus_position()
+	env_rig.update_reflection_probe(base_pos, true)
+	var before_updates := env_rig.reflection_probe_updates
+	assert(not env_rig.update_reflection_probe(base_pos + Vector3(15.0, 0.0, 10.0), false), "ReflectionProbe should throttle < 50m move")
+	assert(env_rig.update_reflection_probe(base_pos + Vector3(85.0, 0.0, 0.0), false), "ReflectionProbe should update > 50m move")
+	assert(env_rig.reflection_probe_updates == before_updates + 1, "ReflectionProbe update counter mismatch")
+
+	assert(absf(env_rig.start_hour - 18.4) < 0.05, "Expected 18:25 Golden Neon Dusk start_hour ~ 18.4")
+	assert(env_rig.road_wetness >= 0.30, "Expected damp dusk road_wetness >= 0.30")
+
+	var dressing := landmark_spawner.get_node_or_null("StreetDressing") as StreetDressing
+	assert(dressing != null, "StreetDressing should be mounted under Landmarks")
+	assert(dressing.tree_count >= 1500 and dressing.streetlamp_count >= 300 and dressing.neon_count >= 120, "StreetDressing counts insufficient")
+	assert(player != null and player._limb_hips != null, "Protagonist articulated limbs missing")
+
+	print("T016_VISUAL_OVERHAUL_OK sky=hk_sky probe_updates=%d hour=%.2f wetness=%.2f trees=%d neons=%d" % [
+		env_rig.reflection_probe_updates,
+		env_rig.current_hour,
+		env_rig.road_wetness,
+		dressing.tree_count,
+		dressing.neon_count,
+	])
 	get_tree().quit(0)

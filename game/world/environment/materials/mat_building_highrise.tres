@@ -1,0 +1,43 @@
+[gd_resource type="ShaderMaterial" load_steps=11 format=3]
+
+[ext_resource type="Shader" path="res://shaders/hk_building_facade.gdshader" id="1_facade"]
+[ext_resource type="Texture2D" path="res://assets/textures/hk_mosaic_albedo.png" id="2_fac_alb"]
+[ext_resource type="Texture2D" path="res://assets/textures/hk_mosaic_normal.png" id="3_fac_nrm"]
+[ext_resource type="Texture2D" path="res://assets/textures/hk_mosaic_roughness.png" id="4_fac_rgh"]
+[ext_resource type="Texture2D" path="res://assets/textures/hk_shopfront_albedo.png" id="5_shop_alb"]
+[ext_resource type="Texture2D" path="res://assets/textures/hk_shopfront_normal.png" id="6_shop_nrm"]
+[ext_resource type="Texture2D" path="res://assets/textures/hk_shopfront_roughness.png" id="7_shop_rgh"]
+[ext_resource type="Texture2D" path="res://assets/textures/hk_roof_albedo.png" id="8_roof_alb"]
+[ext_resource type="Texture2D" path="res://assets/textures/hk_roof_normal.png" id="9_roof_nrm"]
+[ext_resource type="Texture2D" path="res://assets/textures/hk_roof_roughness.png" id="10_roof_rgh"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_facade")
+shader_parameter/archetype_mode = 0
+shader_parameter/base_tint = Color(0.84, 0.83, 0.8, 1)
+shader_parameter/alt_tint_a = Color(0.74, 0.8, 0.78, 1)
+shader_parameter/alt_tint_b = Color(0.86, 0.76, 0.66, 1)
+shader_parameter/window_tint = Color(0.1, 0.14, 0.18, 1)
+shader_parameter/warm_light_color = Color(1, 0.78, 0.46, 1)
+shader_parameter/cool_light_color = Color(0.74, 0.9, 1, 1)
+shader_parameter/shop_glow_color = Color(1, 0.84, 0.56, 1)
+shader_parameter/wall_uv_scale = Vector2(0.5, 0.5)
+shader_parameter/window_grid = Vector2(1, 1)
+shader_parameter/shopfront_height = 1.6
+shader_parameter/lit_probability = 0.54
+shader_parameter/emission_strength = 1.65
+shader_parameter/ac_density = 0.8
+shader_parameter/weathering_strength = 0.35
+shader_parameter/night_factor = 0.0
+shader_parameter/rain_intensity = 0.0
+shader_parameter/wetness = 0.0
+shader_parameter/facade_albedo_tex = ExtResource("2_fac_alb")
+shader_parameter/facade_normal_tex = ExtResource("3_fac_nrm")
+shader_parameter/facade_roughness_tex = ExtResource("4_fac_rgh")
+shader_parameter/shopfront_albedo_tex = ExtResource("5_shop_alb")
+shader_parameter/shopfront_normal_tex = ExtResource("6_shop_nrm")
+shader_parameter/shopfront_roughness_tex = ExtResource("7_shop_rgh")
+shader_parameter/roof_albedo_tex = ExtResource("8_roof_alb")
+shader_parameter/roof_normal_tex = ExtResource("9_roof_nrm")
+shader_parameter/roof_roughness_tex = ExtResource("10_roof_rgh")
