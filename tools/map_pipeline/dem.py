@@ -161,7 +161,7 @@ def carve_roads_into_grid(
     zs_grid: np.ndarray,
     heights_grid: np.ndarray,
     road_segments: list[tuple[np.ndarray, np.ndarray, float]],
-    embankment_margin_m: float = 7.0,
+    embankment_margin_m: float = 9.0,
 ) -> np.ndarray:
     """Blend terrain grid heights toward nearby surface road segments for clean cut-and-fill.
 
@@ -179,7 +179,8 @@ def carve_roads_into_grid(
     best_half_w = np.zeros(gx.shape, dtype=np.float64)
 
     for p0, p1, half_w in road_segments:
-        max_r = half_w + embankment_margin_m
+        shoulder_hw = half_w + 1.2
+        max_r = shoulder_hw + embankment_margin_m
         minx = min(p0[0], p1[0]) - max_r
         maxx = max(p0[0], p1[0]) + max_r
         minz = min(p0[2], p1[2]) - max_r
@@ -207,15 +208,15 @@ def carve_roads_into_grid(
         if np.any(update):
             idx = np.where(mask)[0][update]
             best_dist[idx] = dist[update]
-            best_target_y[idx] = proj_y[update] - 0.12
-            best_half_w[idx] = half_w
+            best_target_y[idx] = proj_y[update] - 0.10
+            best_half_w[idx] = shoulder_hw
 
     affected = np.isfinite(best_dist)
     if np.any(affected):
         d = best_dist[affected]
         hw = best_half_w[affected]
         t = np.clip((d - hw) / embankment_margin_m, 0.0, 1.0)
-        # Smooth cosine blend: 1.0 inside road half-width, 0.0 beyond embankment_margin_m
+        # Smooth cosine blend: 1.0 inside road+sidewalk shoulder, 0.0 beyond embankment_margin_m
         weight = 0.5 * (1.0 + np.cos(math.pi * t))
         out_y[affected] = out_y[affected] * (1.0 - weight) + best_target_y[affected] * weight
 

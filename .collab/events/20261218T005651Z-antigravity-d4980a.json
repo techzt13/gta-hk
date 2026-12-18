@@ -1,0 +1,21 @@
+{
+  "id": "20261218T005651Z-antigravity-d4980a",
+  "timestamp": "2026-12-18T00:56:51Z",
+  "agent": "antigravity",
+  "host": "Zacks-MacBook-Air.local",
+  "repo_path": "/Users/zacktudor/gta-hk",
+  "summary": "Fixed floating/skewed roads (65x65 LOD0 terrain, -1.5m skirts, non-crossing sidewalks, hierarchy y_bias), narrow HK lane markings, neutral grey paving, sleek ground-ring heist/safehouse beacons, dark-backed colorful Cantonese neon, and road-fork streetlamp clearance; rebuilt GTA_HK.app + DMG",
+  "task_id": "T017",
+  "files": [
+    "collab/tasks/T017-road-geometry-beacon-neon-fix.md",
+    "game/shaders/hk_sidewalk.gdshader",
+    "game/shaders/wet_asphalt.gdshader",
+    "game/systems/heists",
+    "game/systems/safehouse",
+    "game/world/chunks",
+    "game/world/street_dressing.gd",
+    "tools/blender_assets/props",
+    "tools/map_pipeline"
+  ],
+  "source": "cli"
+}

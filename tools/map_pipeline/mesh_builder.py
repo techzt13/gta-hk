@@ -25,6 +25,16 @@ ARCHETYPE_MATERIALS: dict[str, tuple[str, list[int], float, float]] = {
     "lowrise": ("Mat_Building_Lowrise", [205, 190, 170, 255], 0.02, 0.85),
 }
 
+ROAD_Y_BIAS: dict[str, float] = {
+    "motorway": 0.11,
+    "trunk": 0.10,
+    "primary": 0.09,
+    "secondary": 0.08,
+    "tertiary": 0.07,
+    "residential": 0.06,
+    "service": 0.055,
+}
+
 TERRAIN_MAT = trimesh.visual.material.PBRMaterial(
     name="Mat_Terrain_Land",
     baseColorFactor=[88, 118, 76, 255],
@@ -192,6 +202,37 @@ def _build_terrain_mesh(
     return mesh, float(np.min(heights)), float(np.max(heights))
 
 
+def _trim_polyline_ends(pts: np.ndarray, trim_m: float = 5.0) -> np.ndarray | None:
+    """Trim trim_m from both start and end tips of a 3D polyline so sidewalks stop short of junctions."""
+    if len(pts) < 2:
+        return None
+    segs = np.hypot(np.diff(pts[:, 0]), np.diff(pts[:, 2]))
+    cum = np.concatenate([[0.0], np.cumsum(segs)])
+    total = float(cum[-1])
+    if total <= 2.0 * trim_m + 1.5:
+        return None
+    s_start = trim_m
+    s_end = total - trim_m
+
+    def _interp_at(dist_val: float) -> np.ndarray:
+        return np.array(
+            [
+                float(np.interp(dist_val, cum, pts[:, 0])),
+                float(np.interp(dist_val, cum, pts[:, 1])),
+                float(np.interp(dist_val, cum, pts[:, 2])),
+            ],
+            dtype=np.float32,
+        )
+
+    keep_mask = (cum > s_start) & (cum < s_end)
+    mid_pts = pts[keep_mask]
+    start_pt = _interp_at(s_start)[None, :]
+    end_pt = _interp_at(s_end)[None, :]
+    if len(mid_pts) > 0:
+        return np.vstack([start_pt, mid_pts, end_pt]).astype(np.float32)
+    return np.vstack([start_pt, end_pt]).astype(np.float32)
+
+
 def _append_ribbon(
     acc: _MeshAccum,
     pts_local_xyz: np.ndarray,
@@ -199,6 +240,7 @@ def _append_ribbon(
     lateral_offset: float = 0.0,
     y_bias: float = 0.0,
     uv_scale_v: float = 0.1,
+    skirt_drop_m: float = 0.0,
 ) -> None:
     n = len(pts_local_xyz)
     if n < 2:
@@ -256,6 +298,49 @@ def _append_ribbon(
     r1 = l0 + 3
     faces = np.vstack([np.column_stack([l0, r0, r1]), np.column_stack([l0, r1, l1])])
     acc.add(verts, faces, uvs)
+
+    # Downward curb/embankment skirts so sloped roads & sidewalks never float like paper strips
+    if skirt_drop_m > 0.01:
+        y_bot = ys - skirt_drop_m
+        # Left skirt facing -rights
+        l_verts = np.empty((n * 2, 3), dtype=np.float32)
+        l_verts[0::2, 0] = left_xz[:, 0]
+        l_verts[0::2, 1] = ys
+        l_verts[0::2, 2] = left_xz[:, 1]
+        l_verts[1::2, 0] = left_xz[:, 0]
+        l_verts[1::2, 1] = y_bot
+        l_verts[1::2, 2] = left_xz[:, 1]
+        l_uvs = np.empty((n * 2, 2), dtype=np.float32)
+        l_uvs[0::2, 0] = 0.01
+        l_uvs[0::2, 1] = cum_dist * uv_scale_v
+        l_uvs[1::2, 0] = 0.01
+        l_uvs[1::2, 1] = cum_dist * uv_scale_v
+        lt0 = idx * 2
+        lb0 = lt0 + 1
+        lt1 = lt0 + 2
+        lb1 = lt0 + 3
+        l_faces = np.vstack([np.column_stack([lt0, lt1, lb1]), np.column_stack([lt0, lb1, lb0])])
+        acc.add(l_verts, l_faces, l_uvs)
+
+        # Right skirt facing +rights
+        r_verts = np.empty((n * 2, 3), dtype=np.float32)
+        r_verts[0::2, 0] = right_xz[:, 0]
+        r_verts[0::2, 1] = ys
+        r_verts[0::2, 2] = right_xz[:, 1]
+        r_verts[1::2, 0] = right_xz[:, 0]
+        r_verts[1::2, 1] = y_bot
+        r_verts[1::2, 2] = right_xz[:, 1]
+        r_uvs = np.empty((n * 2, 2), dtype=np.float32)
+        r_uvs[0::2, 0] = 0.99
+        r_uvs[0::2, 1] = cum_dist * uv_scale_v
+        r_uvs[1::2, 0] = 0.99
+        r_uvs[1::2, 1] = cum_dist * uv_scale_v
+        rt0 = idx * 2
+        rb0 = rt0 + 1
+        rt1 = rt0 + 2
+        rb1 = rt0 + 3
+        r_faces = np.vstack([np.column_stack([rt0, rb0, rb1]), np.column_stack([rt0, rb1, rt1])])
+        acc.add(r_verts, r_faces, r_uvs)
 
 
 def _clip_polyline_to_chunk(
@@ -489,7 +574,7 @@ def build_all_chunks(
                 for i in range(len(rd.pts_xyz) - 1):
                     carve_segs.append((rd.pts_xyz[i], rd.pts_xyz[i + 1], hw))
 
-            terrain_lod0, t_min_y, t_max_y = _build_terrain_mesh(cx, cz, 26, dem, proj, carve_segs)
+            terrain_lod0, t_min_y, t_max_y = _build_terrain_mesh(cx, cz, 65, dem, proj, carve_segs)
 
             # Skip pure ocean-only cells
             if t_max_y <= 0.25 and not c_roads and not c_blds and not c_coast:
@@ -507,7 +592,7 @@ def build_all_chunks(
                 if lod == 0:
                     scene.add_geometry(terrain_lod0, node_name="Terrain", geom_name="Terrain")
                 elif lod == 1:
-                    t_lod1, _, _ = _build_terrain_mesh(cx, cz, 13, dem, proj, carve_segs)
+                    t_lod1, _, _ = _build_terrain_mesh(cx, cz, 17, dem, proj, carve_segs)
                     scene.add_geometry(t_lod1, node_name="Terrain", geom_name="Terrain")
                 else:
                     t_lod2, _, _ = _build_terrain_mesh(cx, cz, 7, dem, proj, [])
@@ -522,27 +607,32 @@ def build_all_chunks(
                             continue
                         clipped_segs = _clip_polyline_to_chunk(rd.pts_xyz, cx, cz, margin_m=8.0)
                         hw = rd.width_m * 0.5
+                        road_bias = ROAD_Y_BIAS.get(rd.road_class, 0.06)
                         for seg in clipped_segs:
-                            _append_ribbon(road_acc, seg, half_width=hw, y_bias=0.04)
+                            _append_ribbon(road_acc, seg, half_width=hw, y_bias=road_bias, skirt_drop_m=1.5)
                             if (
                                 lod == 0
                                 and not rd.is_bridge
                                 and rd.road_class in {"primary", "secondary", "tertiary", "residential"}
                             ):
-                                _append_ribbon(
-                                    sidewalk_acc,
-                                    seg,
-                                    half_width=1.0,
-                                    lateral_offset=-(hw + 1.0),
-                                    y_bias=0.14,
-                                )
-                                _append_ribbon(
-                                    sidewalk_acc,
-                                    seg,
-                                    half_width=1.0,
-                                    lateral_offset=(hw + 1.0),
-                                    y_bias=0.14,
-                                )
+                                trimmed = _trim_polyline_ends(seg, trim_m=5.0)
+                                if trimmed is not None:
+                                    _append_ribbon(
+                                        sidewalk_acc,
+                                        trimmed,
+                                        half_width=1.0,
+                                        lateral_offset=-(hw + 1.0),
+                                        y_bias=0.01,
+                                        skirt_drop_m=1.5,
+                                    )
+                                    _append_ribbon(
+                                        sidewalk_acc,
+                                        trimmed,
+                                        half_width=1.0,
+                                        lateral_offset=(hw + 1.0),
+                                        y_bias=0.01,
+                                        skirt_drop_m=1.5,
+                                    )
                     rmesh = road_acc.to_trimesh(ROAD_MAT)
                     if rmesh is not None:
                         scene.add_geometry(rmesh, node_name="Roads", geom_name="Roads")

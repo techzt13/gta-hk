@@ -76,7 +76,7 @@ def render_neon_sign(
         start_y = (height - 70 - total_h) // 2 + 10
         for idx, ch in enumerate(chars):
             cy = start_y + idx * (font_sz + 14) + font_sz // 2
-            col = text_rgb if idx % 2 == 0 else (255, 248, 238)
+            col = text_rgb if idx % 2 == 0 else accent_rgb
             gdraw.text((width // 2, cy), ch, font=font, fill=col, anchor="mm")
         sub_font = load_cjk_font(34)
         gdraw.text((width // 2, height - 66), sub_label, font=sub_font, fill=accent_rgb, anchor="mm")
@@ -88,9 +88,9 @@ def render_neon_sign(
         sub_font = load_cjk_font(54)
         gdraw.text((width // 2, int(height * 0.77)), sub_label, font=sub_font, fill=accent_rgb, anchor="mm")
 
-    # Multi-pass Gaussian neon bloom composite
-    halo_wide = glow.filter(ImageFilter.GaussianBlur(radius=22))
-    halo_tight = glow.filter(ImageFilter.GaussianBlur(radius=8))
+    # Crisp neon tube bloom on dark #0B0D14 metal casing (avoids white blowout)
+    halo_wide = glow.filter(ImageFilter.GaussianBlur(radius=12))
+    halo_tight = glow.filter(ImageFilter.GaussianBlur(radius=4))
 
     out = Image.new("RGB", (width, height), bg_rgb)
     opx = out.load()
@@ -105,9 +105,9 @@ def render_neon_sign(
             wr, wg, wb = wpx[x, y]
             tr, tg, tb = tpx[x, y]
             cr, cg, cb = cpx[x, y]
-            r = min(255, int(br + wr * 0.9 + tr * 1.1 + cr * 0.95))
-            g = min(255, int(bg + wg * 0.9 + tg * 1.1 + cg * 0.95))
-            b = min(255, int(bb + wb * 0.9 + tb * 1.1 + cb * 0.95))
+            r = min(255, int(br + wr * 0.35 + tr * 0.55 + cr * 0.92))
+            g = min(255, int(bg + wg * 0.35 + tg * 0.55 + cg * 0.92))
+            b = min(255, int(bb + wb * 0.35 + tb * 0.55 + cb * 0.92))
             opx[x, y] = (r, g, b)
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -117,13 +117,14 @@ def render_neon_sign(
 
 
 def main() -> None:
+    dark_bg = (11, 13, 20)  # #0B0D14
     signs = [
-        ("neon_hk_magenta_vert.png", 512, 1024, (14, 6, 18), (255, 42, 195), (255, 110, 225), (45, 240, 255), ["香港大押"], "24H • CENTRAL", True),
-        ("neon_hk_cyan_vert.png", 512, 1024, (5, 14, 22), (30, 235, 255), (150, 250, 255), (255, 195, 55), ["海皇酒樓"], "VICTORIA SEAFOOD", True),
-        ("neon_hk_crimson_vert.png", 512, 1024, (20, 6, 8), (255, 45, 55), (255, 210, 75), (255, 70, 80), ["龍鳳茶樓"], "WAN CHAI", True),
-        ("neon_hk_gold_horiz.png", 1024, 512, (18, 10, 6), (255, 185, 40), (255, 230, 120), (255, 55, 70), ["金龍大押"], "中環不夜天 • PAWN SHOP", False),
-        ("neon_hk_jade_horiz.png", 1024, 512, (6, 18, 12), (40, 245, 145), (170, 255, 200), (255, 65, 185), ["翡翠娛樂"], "銅鑼灣霓虹 • NIGHTCLUB", False),
-        ("neon_hk_cyber_horiz.png", 1024, 512, (8, 10, 24), (45, 210, 255), (255, 85, 220), (65, 245, 255), ["維港名店"], "時代廣場 • CAUSEWAY BAY", False),
+        ("neon_hk_magenta_vert.png", 512, 1024, dark_bg, (255, 42, 195), (255, 95, 215), (45, 235, 255), ["香港大押"], "24H • CENTRAL", True),
+        ("neon_hk_cyan_vert.png", 512, 1024, dark_bg, (30, 225, 255), (120, 240, 255), (255, 190, 50), ["海皇酒樓"], "VICTORIA SEAFOOD", True),
+        ("neon_hk_crimson_vert.png", 512, 1024, dark_bg, (255, 45, 65), (255, 200, 65), (255, 65, 85), ["龍鳳茶樓"], "WAN CHAI", True),
+        ("neon_hk_gold_horiz.png", 1024, 512, dark_bg, (255, 180, 35), (255, 215, 90), (255, 55, 75), ["金龍大押"], "中環不夜天 • PAWN SHOP", False),
+        ("neon_hk_jade_horiz.png", 1024, 512, dark_bg, (35, 235, 140), (130, 250, 185), (255, 65, 185), ["翡翠娛樂"], "銅鑼灣霓虹 • NIGHTCLUB", False),
+        ("neon_hk_cyber_horiz.png", 1024, 512, dark_bg, (40, 205, 255), (255, 80, 215), (55, 235, 255), ["維港名店"], "時代廣場 • CAUSEWAY BAY", False),
     ]
     for s in signs:
         render_neon_sign(*s)

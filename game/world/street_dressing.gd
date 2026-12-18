@@ -44,13 +44,16 @@ var _lamp_glow_mat: StandardMaterial3D = null
 var _pool_target_energy: float = 0.0
 var _pool_timer: float = 0.0
 var _verify_t015: bool = false
+var _verify_t017: bool = false
 var _verify_frames: int = 0
 var _verify_done: bool = false
 
 
 func _ready() -> void:
 	_rng.seed = 8521997
-	_verify_t015 = OS.get_cmdline_user_args().has("--verify-t015")
+	var args := OS.get_cmdline_user_args()
+	_verify_t015 = args.has("--verify-t015")
+	_verify_t017 = args.has("--verify-t017")
 
 	_create_light_pool()
 	_populate_city_and_hills()
@@ -67,11 +70,14 @@ func _process(delta: float) -> void:
 		_pool_timer = 0.0
 		_update_light_pool()
 
-	if _verify_t015 and not _verify_done:
+	if (_verify_t015 or _verify_t017) and not _verify_done:
 		_verify_frames += 1
 		if _verify_frames >= 3:
 			_verify_done = true
-			_run_t015_verification()
+			if _verify_t017:
+				_run_t017_verification()
+			else:
+				_run_t015_verification()
 
 
 func _create_light_pool() -> void:
@@ -106,7 +112,9 @@ func _populate_city_and_hills() -> void:
 	var urban_edges: Array[Dictionary] = []
 	var node_degree := {}
 
+	var edge_counter := 0
 	for e in edges:
+		edge_counter += 1
 		var raw_wpts: Array = e.get("waypoints", [])
 		if raw_wpts.size() < 2:
 			continue
@@ -114,11 +122,11 @@ func _populate_city_and_hills() -> void:
 		var p1 := Vector3(float(raw_wpts[raw_wpts.size() - 1][0]), float(raw_wpts[raw_wpts.size() - 1][1]), float(raw_wpts[raw_wpts.size() - 1][2]))
 
 		for w in raw_wpts:
-			_add_road_point_to_hash(Vector3(float(w[0]), float(w[1]), float(w[2])))
+			_add_road_point_to_hash(Vector3(float(w[0]), float(w[1]), float(w[2])), edge_counter)
 		var seg_len := Vector2(p1.x - p0.x, p1.z - p0.z).length()
 		var steps := maxi(1, int(floor(seg_len / 6.0)))
 		for s in range(1, steps):
-			_add_road_point_to_hash(p0.lerp(p1, float(s) / float(steps)))
+			_add_road_point_to_hash(p0.lerp(p1, float(s) / float(steps)), edge_counter)
 
 		if seg_len < 6.0:
 			continue
@@ -135,7 +143,7 @@ func _populate_city_and_hills() -> void:
 			and mid.z >= -480.0 and mid.z <= 650.0
 			and mid.y >= 1.2 and mid.y < 36.0
 		):
-			urban_edges.append({"p0": p0, "p1": p1, "len": seg_len, "rclass": rclass, "lanes": lanes})
+			urban_edges.append({"p0": p0, "p1": p1, "len": seg_len, "rclass": rclass, "lanes": lanes, "eid": edge_counter})
 			var fid := int(e.get("from", -1))
 			var tid := int(e.get("to", -1))
 			node_degree[fid] = int(node_degree.get(fid, 0)) + 1
@@ -192,45 +200,50 @@ func _populate_city_and_hills() -> void:
 		var elen: float = float(ue["len"])
 		var rclass: String = str(ue["rclass"])
 		var lanes: int = int(ue["lanes"])
+		var eid: int = int(ue["eid"])
 		var fwd := Vector3(b.x - a.x, 0.0, b.z - a.z).normalized()
 		var right := Vector3(-fwd.z, 0.0, fwd.x)
-		var curb_dist := clampf(float(lanes) * 1.85 + 1.35, 3.8, 7.6)
+		var curb_dist := clampf(float(lanes) * 1.85 + 1.55, 4.0, 7.8)
 
-		var num_lamps := clampi(int(floor(elen / 22.0)), 1, 5)
+		var num_lamps := clampi(int(floor(elen / 20.0)), 1, 5)
 		for li in range(num_lamps):
 			var t := (float(li) + 0.5) / float(num_lamps)
 			var road_pt := a.lerp(b, t)
 			var side := 1.0 if ((edge_idx + li) % 2 == 0) else -1.0
 			var curb_pos := road_pt + right * (side * curb_dist)
-			var to_road := -right * side
-			var lamp_basis := Basis.looking_at(to_road, Vector3.UP)
-			lamp_xforms.append(Transform3D(lamp_basis, curb_pos))
-			_light_anchors.append({
-				"pos": curb_pos + to_road * 1.7 + Vector3(0.0, 6.7, 0.0),
-				"color": Color(1.0, 0.78, 0.42),
-				"energy": 1.0,
-			})
+			if _is_clear_of_other_roads(curb_pos.x, curb_pos.z, eid, 4.0):
+				var to_road := -right * side
+				var lamp_basis := Basis.looking_at(to_road, Vector3.UP)
+				lamp_xforms.append(Transform3D(lamp_basis, curb_pos))
+				_light_anchors.append({
+					"pos": curb_pos + to_road * 1.7 + Vector3(0.0, 6.7, 0.0),
+					"color": Color(1.0, 0.78, 0.42),
+					"energy": 1.0,
+				})
 
 			# Pedestrian kerb guardrails along opposite or same curb
 			if guardrail_xforms.size() < 320 and (li % 2 == 0 or rclass in ["primary", "secondary"]):
 				var g_side := -side
-				var g_pos := road_pt + right * (g_side * (curb_dist - 0.55))
-				var g_basis := Basis.looking_at(right * g_side, Vector3.UP)
-				guardrail_xforms.append(Transform3D(g_basis, g_pos))
+				var g_pos := road_pt + right * (g_side * (curb_dist - 0.50))
+				if _is_clear_of_other_roads(g_pos.x, g_pos.z, eid, 3.6):
+					var g_basis := Basis.looking_at(right * g_side, Vector3.UP)
+					guardrail_xforms.append(Transform3D(g_basis, g_pos))
 
 		# Street palms along wider avenues & waterfront
 		if street_palm_xforms.size() < 120 and (rclass in ["primary", "secondary"] or a.y < 10.0) and edge_idx % 3 == 0:
 			var p_side := 1.0 if (edge_idx % 2 == 0) else -1.0
 			var p_pos := a.lerp(b, 0.32) + right * (p_side * (curb_dist + 0.9))
-			var p_sc := _rng.randf_range(0.85, 1.15)
-			street_palm_xforms.append(Transform3D(Basis(Vector3.UP, _rng.randf_range(0.0, TAU)).scaled(Vector3.ONE * p_sc), p_pos))
+			if _is_clear_of_other_roads(p_pos.x, p_pos.z, eid, 4.2):
+				var p_sc := _rng.randf_range(0.85, 1.15)
+				street_palm_xforms.append(Transform3D(Basis(Vector3.UP, _rng.randf_range(0.0, TAU)).scaled(Vector3.ONE * p_sc), p_pos))
 
 		# Bus shelters
 		if shelter_xforms.size() < 42 and rclass in ["primary", "secondary"] and elen > 24.0 and edge_idx % 7 == 0:
 			var s_side := 1.0 if (edge_idx % 2 == 0) else -1.0
 			var s_pos := a.lerp(b, 0.6) + right * (s_side * (curb_dist + 1.1))
-			var s_basis := Basis.looking_at(-right * s_side, Vector3.UP)
-			shelter_xforms.append(Transform3D(s_basis, s_pos))
+			if _is_clear_of_other_roads(s_pos.x, s_pos.z, eid, 4.5):
+				var s_basis := Basis.looking_at(-right * s_side, Vector3.UP)
+				shelter_xforms.append(Transform3D(s_basis, s_pos))
 
 		# Bamboo scaffolding frames against adjacent facades
 		if scaffold_xforms.size() < 32 and rclass in ["secondary", "tertiary"] and edge_idx % 11 == 0:
@@ -321,12 +334,12 @@ func _populate_city_and_hills() -> void:
 		box.size = spec["size"]
 		var mat := StandardMaterial3D.new()
 		mat.albedo_texture = tex
-		mat.roughness = 0.28
-		mat.metallic = 0.25
+		mat.roughness = 0.32
+		mat.metallic = 0.30
 		mat.emission_enabled = true
-		mat.emission = Color(1.0, 1.0, 1.0)
+		mat.emission = spec["color"]
 		mat.emission_texture = tex
-		mat.emission_energy_multiplier = 2.6
+		mat.emission_energy_multiplier = 1.25
 		box.material = mat
 		_neon_materials.append(mat)
 		var typed_xforms: Array[Transform3D] = []
@@ -336,11 +349,11 @@ func _populate_city_and_hills() -> void:
 		neon_count += typed_xforms.size()
 
 
-func _add_road_point_to_hash(pt: Vector3) -> void:
+func _add_road_point_to_hash(pt: Vector3, edge_id: int = -1) -> void:
 	var key := Vector2i(int(floor(pt.x / ROAD_HASH_CELL)), int(floor(pt.z / ROAD_HASH_CELL)))
 	if not _road_hash.has(key):
 		_road_hash[key] = []
-	_road_hash[key].append(Vector2(pt.x, pt.z))
+	_road_hash[key].append({"pt": Vector2(pt.x, pt.z), "edge": edge_id})
 
 
 func _is_clear_of_roads(x: float, z: float, min_dist: float) -> bool:
@@ -349,8 +362,25 @@ func _is_clear_of_roads(x: float, z: float, min_dist: float) -> bool:
 	var min_sq := min_dist * min_dist
 	for dx in range(-1, 2):
 		for dz in range(-1, 2):
-			for rp in _road_hash.get(Vector2i(cx + dx, cz + dz), []):
-				var r2 := rp as Vector2
+			for item in _road_hash.get(Vector2i(cx + dx, cz + dz), []):
+				var r2: Vector2 = item["pt"]
+				var ddx := r2.x - x
+				var ddz := r2.y - z
+				if ddx * ddx + ddz * ddz < min_sq:
+					return false
+	return true
+
+
+func _is_clear_of_other_roads(x: float, z: float, own_edge_id: int, min_dist: float) -> bool:
+	var cx := int(floor(x / ROAD_HASH_CELL))
+	var cz := int(floor(z / ROAD_HASH_CELL))
+	var min_sq := min_dist * min_dist
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			for item in _road_hash.get(Vector2i(cx + dx, cz + dz), []):
+				if int(item["edge"]) == own_edge_id:
+					continue
+				var r2: Vector2 = item["pt"]
 				var ddx := r2.x - x
 				var ddz := r2.y - z
 				if ddx * ddx + ddz * ddz < min_sq:
@@ -417,16 +447,16 @@ func _build_multimesh(node_name: String, mesh: Mesh, transforms: Array[Transform
 
 
 func _on_time_of_day_changed(_hour: float, phase_name: String) -> void:
-	var neon_energy := 0.45
+	var neon_energy := 0.35
 	var lamp_energy := 0.15
 	_pool_target_energy = 0.0
 	if phase_name == "sunset":
-		neon_energy = 2.4
-		lamp_energy = 2.8
+		neon_energy = 1.15
+		lamp_energy = 2.6
 		_pool_target_energy = 2.4
 	elif phase_name == "night":
-		neon_energy = 4.2
-		lamp_energy = 4.5
+		neon_energy = 1.35
+		lamp_energy = 4.2
 		_pool_target_energy = 3.8
 
 	for mat in _neon_materials:
@@ -516,5 +546,69 @@ func _run_t015_verification() -> void:
 		palm_count,
 		neon_count,
 		_light_pool.size(),
+	])
+	get_tree().quit(0)
+
+
+func _run_t017_verification() -> void:
+	var asphalt_sh := load("res://shaders/wet_asphalt.gdshader") as Shader
+	var sidewalk_sh := load("res://shaders/hk_sidewalk.gdshader") as Shader
+	assert(asphalt_sh != null and sidewalk_sh != null, "Missing road/sidewalk shader")
+	assert(sidewalk_sh.code.contains("v_world_pos.xz * 0.45"), "Sidewalk shader should use world-space XZ UVs")
+	assert(asphalt_sh.code.contains("is_deck"), "Asphalt shader should mask road markings to deck normal")
+
+	# Verify regenerated 65x65 LOD0 terrain vertex count (via PackedScene in exported .pck or GLTFDocument in editor/CLI)
+	var chunk_path := "res://world/chunks/chunk_0_-1_lod0.glb"
+	var chunk_scene: Node3D = null
+	if ResourceLoader.exists(chunk_path, "PackedScene"):
+		var packed := load(chunk_path) as PackedScene
+		if packed != null:
+			chunk_scene = packed.instantiate() as Node3D
+	if chunk_scene == null:
+		var abs_chunk := ProjectSettings.globalize_path(chunk_path)
+		if FileAccess.file_exists(abs_chunk):
+			var gltf := GLTFDocument.new()
+			var state := GLTFState.new()
+			if gltf.append_from_file(abs_chunk, state) == OK:
+				chunk_scene = gltf.generate_scene(state) as Node3D
+	assert(chunk_scene != null, "Failed to load regenerated Central LOD0 chunk")
+	var terrain_mi := chunk_scene.find_child("Terrain", true, false) as MeshInstance3D if chunk_scene != null else null
+	assert(terrain_mi != null and terrain_mi.mesh != null, "Missing Terrain mesh in Central LOD0")
+	var terrain_verts := 0
+	if terrain_mi != null and terrain_mi.mesh != null:
+		var arrays := terrain_mi.mesh.surface_get_arrays(0)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		terrain_verts = verts.size()
+	if chunk_scene != null:
+		chunk_scene.queue_free()
+	assert(terrain_verts >= 4225, "Expected >= 65x65 (4225) LOD0 terrain vertices, got %d" % terrain_verts)
+
+	# Verify Heist & Safehouse beacons use TorusMesh ground rings & hide slim beams within 25m
+	var hm := get_tree().get_first_node_in_group("heist_manager")
+	var sm := get_tree().get_first_node_in_group("safehouse_manager")
+	assert(hm != null and sm != null, "Missing HeistManager or SafehouseManager")
+	for mgr in [hm, sm]:
+		for entry in mgr._beacon_beams:
+			var beam := entry["beam"] as MeshInstance3D
+			var bm := beam.mesh as CylinderMesh
+			assert(bm != null and bm.top_radius <= 0.2, "Beacon beam must be slim (<=0.2m radius)")
+			var root_n := entry["root"] as Node3D
+			assert(root_n.get_node_or_null("GroundRing") is MeshInstance3D, "Missing GroundRing TorusMesh")
+			var ring_mi := root_n.get_node("GroundRing") as MeshInstance3D
+			assert(ring_mi.mesh is TorusMesh, "Expected TorusMesh on GroundRing")
+
+	# Verify neon materials are tinted and capped <= 1.4
+	_on_time_of_day_changed(0.0, "night")
+	for nmat in _neon_materials:
+		assert(nmat.emission != Color.WHITE, "Neon emission must be color-tinted, not white")
+		assert(nmat.emission_energy_multiplier <= 1.4, "Neon emission too high: %.2f" % nmat.emission_energy_multiplier)
+
+	assert(tree_count >= 1500 and streetlamp_count >= 300 and guardrail_count >= 200 and neon_count >= 120,
+		"StreetDressing counts dropped below thresholds")
+
+	print("T017_ROAD_VISUAL_FIX_OK terrain_verts=%d beacons_ring=1 neon_energy=%.2f streetlamps=%d" % [
+		terrain_verts,
+		_neon_materials[0].emission_energy_multiplier if not _neon_materials.is_empty() else 0.0,
+		streetlamp_count,
 	])
 	get_tree().quit(0)

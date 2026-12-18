@@ -30,6 +30,7 @@ var active_paint: String = ""
 var status_message: String = ""
 
 var _base_vehicle_stats: Dictionary = {}
+var _beacon_beams: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -43,26 +44,50 @@ func _ready() -> void:
 		load_progress()
 
 
+func _process(_delta: float) -> void:
+	_update_beacon_beams()
+
+
 func _spawn_beacons() -> void:
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(0.12, 0.92, 0.52, 0.38)
+	var ring_mat := StandardMaterial3D.new()
+	ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ring_mat.albedo_color = Color(0.12, 0.92, 0.52, 1.0)
+	ring_mat.emission_enabled = true
+	ring_mat.emission = Color(0.12, 0.92, 0.52)
+	ring_mat.emission_energy_multiplier = 2.0
 
 	for sh in SAFEHOUSES:
 		var anchor := Node3D.new()
 		anchor.name = str(sh["id"])
 		anchor.position = sh["pos"]
 
-		var cyl := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 4.2
-		cm.bottom_radius = 4.2
-		cm.height = 18.0
-		cm.material = mat
-		cyl.mesh = cm
-		cyl.position = Vector3(0.0, 9.0, 0.0)
-		anchor.add_child(cyl)
+		var ring := MeshInstance3D.new()
+		ring.name = "GroundRing"
+		var tm := TorusMesh.new()
+		tm.inner_radius = 2.46
+		tm.outer_radius = 2.74
+		tm.rings = 32
+		tm.ring_segments = 12
+		tm.material = ring_mat
+		ring.mesh = tm
+		ring.position = Vector3(0.0, 0.16, 0.0)
+		anchor.add_child(ring)
+
+		var beam := MeshInstance3D.new()
+		beam.name = "MarkerBeam"
+		var bm := CylinderMesh.new()
+		bm.top_radius = 0.125
+		bm.bottom_radius = 0.125
+		bm.height = 14.0
+		var bmat := StandardMaterial3D.new()
+		bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		bmat.albedo_color = Color(0.12, 0.92, 0.52, 0.26)
+		bm.material = bmat
+		beam.mesh = bm
+		beam.position = Vector3(0.0, 7.0, 0.0)
+		anchor.add_child(beam)
+		_beacon_beams.append({"root": anchor, "beam": beam, "mat": bmat, "base_alpha": 0.26})
 
 		var area := Area3D.new()
 		area.collision_layer = GameState.LAYER_TRIGGERS
@@ -75,6 +100,26 @@ func _spawn_beacons() -> void:
 		anchor.add_child(area)
 
 		add_child(anchor)
+
+
+func _update_beacon_beams() -> void:
+	var cam := get_viewport().get_camera_3d() if get_viewport() != null else null
+	var cam_pos := cam.global_position if cam != null else (
+		GameState.player_node.global_position if is_instance_valid(GameState.player_node) else Vector3(123.54, 15.0, -179.84)
+	)
+	for entry in _beacon_beams:
+		var root := entry["root"] as Node3D
+		var beam := entry["beam"] as MeshInstance3D
+		var bmat := entry["mat"] as StandardMaterial3D
+		var base_a := float(entry["base_alpha"])
+		if root == null or beam == null or bmat == null:
+			continue
+		var dist := cam_pos.distance_to(root.global_position)
+		var fade := smoothstep(25.0, 55.0, dist)
+		beam.visible = fade > 0.01
+		var c := bmat.albedo_color
+		c.a = base_a * fade
+		bmat.albedo_color = c
 
 
 func can_enter_safehouse() -> bool:

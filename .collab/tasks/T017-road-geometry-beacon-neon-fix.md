@@ -1,7 +1,7 @@
 # T017 — Fix Road/Sidewalk Geometry, Giant Beacons, Blown-Out Neon & Streetlamp Clearance
 
 - **ID:** T017
-- **Status:** todo
+- **Status:** done
 - **Owner:** antigravity
 - **Track:** A
 - **Paths:** `tools/map_pipeline/mesh_builder.py`, `tools/map_pipeline/dem.py`, `game/world/chunks/`, `game/shaders/wet_asphalt.gdshader`, `game/shaders/hk_sidewalk.gdshader`, `game/systems/heists/heist_manager.gd`, `game/systems/safehouse/safehouse_manager.gd`, `game/world/street_dressing.gd`, `tools/blender_assets/props/generate_neon_textures.py`

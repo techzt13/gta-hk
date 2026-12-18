@@ -45,7 +45,7 @@
       ],
       "bounds_max": [
         -2000.0,
-        193.77,
+        193.95,
         0.0
       ],
       "district": "Sai Ying Pun",
@@ -71,7 +71,7 @@
       ],
       "bounds_max": [
         -2000.0,
-        316.57,
+        316.7,
         500.0
       ],
       "district": "Kennedy Town",
@@ -97,7 +97,7 @@
       ],
       "bounds_max": [
         -2000.0,
-        476.21,
+        476.76,
         1000.0
       ],
       "district": "Victoria Peak",
@@ -123,7 +123,7 @@
       ],
       "bounds_max": [
         -2000.0,
-        468.89,
+        468.92,
         1500.0
       ],
       "district": "Victoria Peak",
@@ -253,7 +253,7 @@
       ],
       "bounds_max": [
         -1500.0,
-        398.97,
+        399.78,
         1500.0
       ],
       "district": "Victoria Peak",
@@ -331,7 +331,7 @@
       ],
       "bounds_max": [
         -1000.0,
-        530.73,
+        530.86,
         500.0
       ],
       "district": "Mid-Levels",
@@ -669,7 +669,7 @@
       ],
       "bounds_max": [
         500.0,
-        56.95,
+        62.21,
         -500.0
       ],
       "district": "Central",
@@ -1163,7 +1163,7 @@
       ],
       "bounds_max": [
         2000.0,
-        314.93,
+        315.31,
         1500.0
       ],
       "district": "Happy Valley",
@@ -1319,7 +1319,7 @@
       ],
       "bounds_max": [
         3000.0,
-        18.45,
+        19.1,
         -500.0
       ],
       "district": "Causeway Bay",
@@ -1527,7 +1527,7 @@
       ],
       "bounds_max": [
         3500.0,
-        131.21,
+        131.07,
         1000.0
       ],
       "district": "Causeway Bay",
@@ -1605,7 +1605,7 @@
       ],
       "bounds_max": [
         4000.0,
-        210.3,
+        210.28,
         0.0
       ],
       "district": "Causeway Bay",
@@ -1631,7 +1631,7 @@
       ],
       "bounds_max": [
         4000.0,
-        198.91,
+        199.16,
         500.0
       ],
       "district": "Causeway Bay",
@@ -1657,7 +1657,7 @@
       ],
       "bounds_max": [
         4000.0,
-        229.9,
+        229.81,
         1000.0
       ],
       "district": "Causeway Bay",
