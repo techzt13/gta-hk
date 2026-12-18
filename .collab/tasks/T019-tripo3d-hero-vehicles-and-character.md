@@ -16,9 +16,11 @@ Scan `incoming_tripo/*.glb` and process any matching assets (`HK_Urban_Taxi.glb`
 - **Scale & Orientation Normalization (`docs/INTERFACES.md`):**
   - Align longest horizontal vehicle dimension along `-Z` forward (front bumper at `-Z`, `+Y` up, bottom-center pivot `Y = 0.0`).
   - Scale to realistic Hong Kong dimensions: `HK_Urban_Taxi` `4.6 m`, `Green_Minibus` `6.8 m`, `JDM_Street_Tuner` `4.5 m`, `HK_Police_Cruiser` `4.7 m`, `hk_protagonist` `1.78 m` height.
-- **Mesh Budget & PBR Preservation:**
+- **Mesh Budget, Texture Compression & PBR Preservation:**
+  - All 5 source `.glb` models are staged in `incoming_tripo/` (the 4 vehicles are `164–179 MB` raw; protagonist is `8.3 MB`).
   - Preserve all Tripo PBR albedo/normal/roughness/metallic textures cleanly.
-  - If any Tripo mesh exceeds `45,000` triangles, decimate cleanly while preserving UV layout and PBR textures so Apple Silicon M3 stays at 60 FPS.
+  - Decimate meshes safely down to `<= 30,000` triangles per vehicle and `<= 25,000` triangles for `hk_protagonist` while preserving UVs and PBR materials.
+  - Downscale embedded textures to max `2048×2048` albedo / `1024×1024` normal & ORM and export glTF with `export_image_format='JPEG'` (`export_image_quality=85`) so each processed game-ready `.glb` in `game/assets/` is `< 15 MB` (60 FPS on Apple Silicon M3 + GitHub 100 MB limit friendly).
 - **Vehicle Anchors (`Chassis`, Wheels, Lights, RHD `DriverSeat`):**
   - Attach required child nodes (`Chassis`, `Wheel_FL`, `Wheel_FR`, `Wheel_RL`, `Wheel_RR`, `Headlight_L`, `Headlight_R`, `Taillight_L`, `Taillight_R`, and right-hand-drive Hong Kong `DriverSeat` inside cabin) computed accurately from the vehicle's bounding box so `DriftVehicleController` works out of the box.
 - **Rigged Protagonist (`hk_protagonist.glb`):**

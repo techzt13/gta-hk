@@ -11,3 +11,4 @@ builds
 tools/map_pipeline/raw_cache
 *.blend1
 *.blend2
+incoming_tripo/*.glb

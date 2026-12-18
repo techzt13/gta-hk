@@ -16,14 +16,13 @@ Ready-to-paste prompts for **Zack's Antigravity** (`/Users/zacktudor/gta-hk`) an
 Follow AGENTS.md, docs/INTERFACES.md, incoming_tripo/README.md, and .collab/tasks/T019-tripo3d-hero-vehicles-and-character.md.
 Check `python3 tools/collab/collab.py inbox` and `locks`, lock T019 (`python3 tools/collab/collab.py lock --task T019 --paths tools/blender_assets/tripo_postprocess.py game/assets/vehicles game/assets/characters game/entities/player game/entities/vehicles`), and mark `.collab/tasks/T019-tripo3d-hero-vehicles-and-character.md` `in_progress` / `antigravity`.
 
-Do NOT call any Tripo MCP API tools — I am generating models via Tripo Studio Web Pro and placing `.glb` files in `incoming_tripo/`:
-1. First inspect `incoming_tripo/` to see which `.glb` files are present (`HK_Urban_Taxi.glb`, `Green_Minibus.glb`, `JDM_Street_Tuner.glb`, `HK_Police_Cruiser.glb`, `hk_protagonist.glb`).
-2. Write `tools/blender_assets/tripo_postprocess.py` (headless Blender Python) to process every `.glb` found in `incoming_tripo/` (leaving existing target assets untouched for any files not present yet):
-   - Normalize scale and orientation to `docs/INTERFACES.md`: `1.0 = 1m`, `-Z` forward (longest horizontal car axis aligned along Z), `+Y` up, bottom-center pivot `Y = 0.0`, scaled to real HK sizes (`HK_Urban_Taxi` 4.6m, `Green_Minibus` 6.8m, `JDM_Street_Tuner` 4.5m, `HK_Police_Cruiser` 4.7m, `hk_protagonist` 1.78m height).
-   - Preserve Tripo PBR textures/materials cleanly and decimate only if a mesh exceeds 45,000 triangles.
+Do NOT call any Tripo MCP API tools — all 5 Tripo Studio Web Pro `.glb` models are already staged in `incoming_tripo/` (`HK_Urban_Taxi.glb` 178M, `Green_Minibus.glb` 164M, `JDM_Street_Tuner.glb` 178M, `HK_Police_Cruiser.glb` 179M, `hk_protagonist.glb` 8.3M):
+1. Write `tools/blender_assets/tripo_postprocess.py` (headless Blender Python) to process all 5 `.glb` files from `incoming_tripo/` into `game/assets/vehicles/` and `game/assets/characters/`:
+   - Normalize scale and orientation to `docs/INTERFACES.md`: `1.0 = 1m`, `-Z` forward (auto-detect front/longest horizontal car axis aligned along `-Z`), `+Y` up, bottom-center pivot `Y = 0.0`, scaled to real HK sizes (`HK_Urban_Taxi` 4.6m, `Green_Minibus` 6.8m, `JDM_Street_Tuner` 4.5m, `HK_Police_Cruiser` 4.7m, `hk_protagonist` 1.78m height).
+   - Preserve Tripo PBR textures/materials cleanly, decimate meshes safely down to `<= 30,000` triangles per vehicle (`<= 25,000` for protagonist) preserving UVs, downscale embedded textures to max `2048x2048` albedo / `1024x1024` normal & ORM, and export glTF with `export_image_format='JPEG'` (`export_image_quality=85`) so every game-ready `.glb` in `game/assets/` is `< 15 MB`.
    - For vehicles: attach `Chassis`, `Wheel_FL/FR/RL/RR`, `Headlight_L/R`, `Taillight_L/R`, and right-hand-drive `DriverSeat` anchors so `DriftVehicleController` works seamlessly.
    - For `hk_protagonist.glb`: preserve Tripo's `Skeleton3D` / armature if rigged and update `game/entities/player/player.tscn` + `player_controller.gd` so both rigged animations/bones and graceful fallback work cleanly.
-3. Run `blender --background --python tools/blender_assets/tripo_postprocess.py`, re-import in Godot (`godot --headless --path game --import --quit`), verify `--verify-t019` (`T019_TRIPO_ASSETS_OK`) + `--verify-t007`, and rebuild `builds/GTA_HK.app` + `builds/GTA_HK_macOS.dmg` via `./tools/build_mac.sh`.
+2. Run `blender --background --python tools/blender_assets/tripo_postprocess.py`, confirm every output `.glb` is `< 15 MB`, re-import in Godot (`godot --headless --path game --import --quit`), verify `--verify-t019` (`T019_TRIPO_ASSETS_OK`) + `--verify-t007`, and rebuild `builds/GTA_HK.app` + `builds/GTA_HK_macOS.dmg` via `./tools/build_mac.sh`.
 
 Mark T019 `done`, unlock, and announce.
 ```

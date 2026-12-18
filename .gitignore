@@ -34,3 +34,6 @@ tools/map_pipeline/raw_cache/
 .stfolder/
 *.sync-conflict-*
 .collab/.local_state/
+
+# Raw high-poly Tripo source GLBs (164-179 MB each; processed <15 MB GLBs go in game/assets/)
+incoming_tripo/*.glb
