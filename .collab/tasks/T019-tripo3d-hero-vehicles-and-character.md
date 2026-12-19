@@ -1,7 +1,7 @@
 # T019 — Replace Cars & Protagonist with Tripo Studio Web Pro Models (`incoming_tripo/`)
 
 - **ID:** T019
-- **Status:** todo
+- **Status:** done
 - **Owner:** antigravity
 - **Track:** A
 - **Paths:** `tools/blender_assets/tripo_postprocess.py`, `game/assets/vehicles/`, `game/assets/characters/`, `game/entities/player/`, `game/entities/vehicles/`

@@ -207,11 +207,19 @@ func _setup_model_and_nodes() -> void:
 			if mat.resource_name == "BeaconRed":
 				_beacon_red = mat.duplicate() as StandardMaterial3D
 				_beacon_red.emission_enabled = true
+				_beacon_red.emission = Color(1.0, 0.03, 0.04)
 				_chassis.set_surface_override_material(i, _beacon_red)
 			elif mat.resource_name == "BeaconBlue":
 				_beacon_blue = mat.duplicate() as StandardMaterial3D
 				_beacon_blue.emission_enabled = true
+				_beacon_blue.emission = Color(0.04, 0.19, 1.0)
 				_chassis.set_surface_override_material(i, _beacon_blue)
+			elif mat.resource_name == "TaxiSign":
+				_taxi_roof_mat = mat.duplicate() as StandardMaterial3D
+				_taxi_roof_mat.emission_enabled = true
+				_taxi_roof_mat.emission = Color(1.0, 0.72, 0.35)
+				_taxi_roof_mat.emission_texture = mat.albedo_texture
+				_chassis.set_surface_override_material(i, _taxi_roof_mat)
 
 	for lname in ["Headlight_L", "Headlight_R"]:
 		var hl := model_root_node.get_node_or_null(lname) as MeshInstance3D
@@ -250,30 +258,19 @@ func _setup_model_and_nodes() -> void:
 
 	_brake_glow_light = OmniLight3D.new()
 	_brake_glow_light.name = "BrakeGlowLight"
-	_brake_glow_light.position = Vector3(0.0, 0.65, 2.38)
+	var tail := model_root_node.get_node_or_null("Taillight_L") as Node3D
+	if tail:
+		_brake_glow_light.position = Vector3(0.0, tail.position.y, tail.position.z + 0.28)
+	var roof_y := _chassis.get_aabb().end.y if _chassis else 1.65
 	_brake_glow_light.light_color = Color(1.0, 0.10, 0.08)
 	_brake_glow_light.omni_range = 4.2
 	_brake_glow_light.light_energy = 0.0
 	_light_effects.add_child(_brake_glow_light)
 
 	if vehicle_preset == "taxi":
-		var roof_glow := MeshInstance3D.new()
-		roof_glow.name = "TaxiRoofGlowMesh"
-		var rbox := BoxMesh.new()
-		rbox.size = Vector3(0.46, 0.14, 0.18)
-		_taxi_roof_mat = StandardMaterial3D.new()
-		_taxi_roof_mat.albedo_color = Color(0.95, 0.28, 0.16)
-		_taxi_roof_mat.emission_enabled = true
-		_taxi_roof_mat.emission = Color(1.0, 0.62, 0.22)
-		_taxi_roof_mat.emission_energy_multiplier = 2.6
-		rbox.material = _taxi_roof_mat
-		roof_glow.mesh = rbox
-		roof_glow.position = Vector3(0.0, 1.65, -0.06)
-		_light_effects.add_child(roof_glow)
-
 		_taxi_roof_light = OmniLight3D.new()
 		_taxi_roof_light.name = "TaxiRoofLight"
-		_taxi_roof_light.position = Vector3(0.0, 1.82, -0.06)
+		_taxi_roof_light.position = Vector3(0.0, roof_y + 0.12, -0.03)
 		_taxi_roof_light.light_color = Color(1.0, 0.72, 0.28)
 		_taxi_roof_light.omni_range = 4.8
 		_taxi_roof_light.light_energy = 1.6
@@ -282,7 +279,7 @@ func _setup_model_and_nodes() -> void:
 	if is_police:
 		_police_red_light = OmniLight3D.new()
 		_police_red_light.name = "PoliceBeaconRedLight"
-		_police_red_light.position = Vector3(-0.38, 1.72, -0.08)
+		_police_red_light.position = Vector3(-0.38, roof_y + 0.06, 0.20)
 		_police_red_light.light_color = Color(1.0, 0.06, 0.12)
 		_police_red_light.omni_range = 16.0
 		_police_red_light.light_energy = 0.0
@@ -290,11 +287,13 @@ func _setup_model_and_nodes() -> void:
 
 		_police_blue_light = OmniLight3D.new()
 		_police_blue_light.name = "PoliceBeaconBlueLight"
-		_police_blue_light.position = Vector3(0.38, 1.72, -0.08)
+		_police_blue_light.position = Vector3(0.38, roof_y + 0.06, 0.20)
 		_police_blue_light.light_color = Color(0.10, 0.48, 1.0)
 		_police_blue_light.omni_range = 16.0
 		_police_blue_light.light_energy = 0.0
 		_light_effects.add_child(_police_blue_light)
+
+	set_headlights(false)
 
 	# Setup 4 wheel raycasts + rear tire smoke particles
 	var wheel_specs := [
@@ -365,10 +364,9 @@ func _ensure_collision_shape() -> void:
 		existing = CollisionShape3D.new()
 		existing.name = "CollisionShape3D"
 		add_child(existing)
-	var box := existing.shape as BoxShape3D
-	if box == null:
-		box = BoxShape3D.new()
-		existing.shape = box
+	# Each preset needs its own bounds, not the shared scene subresource.
+	var box := BoxShape3D.new()
+	existing.shape = box
 	box.size = shape_size
 	existing.position = shape_center
 
@@ -511,6 +509,35 @@ func set_siren_active(active: bool) -> void:
 			_police_blue_light.light_energy = 0.0
 
 
+func _steer_player(input_axis: float, speed: float, handbrake: bool, delta: float) -> float:
+	# Preserve parking lock. Above 18 km/h taper lock and key response together.
+	var excess := maxf(speed - 5.0, 0.0)
+	var taper := 0.01 + 0.006 * smoothstep(25.0, 40.0, speed)
+	var lock_fraction := (1.35 if handbrake else 1.0) / (1.0 + taper * excess * excess)
+	var limit := deg_to_rad(steer_max_deg) * minf(1.0, lock_fraction)
+	var target := input_axis * limit
+	if target * _steer_angle < 0.0:
+		target = 0.0  # Centre first instead of applying the faster return rate across zero.
+	var unwind := absf(target) < absf(_steer_angle)
+	var rate := maxf(1.2, limit * 6.0) if unwind else limit * 2.8
+	_steer_angle = move_toward(_steer_angle, target, delta * rate)
+	return clampf(_steer_angle / maxf(limit, 0.001), -1.0, 1.0)
+
+
+func _stabilize_yaw(up: Vector3, neutral: bool, handbrake: bool, speed: float) -> void:
+	# Damp only yaw, in proportion to this chassis's inertia. Leave pitch and roll alone.
+	var inverse_inertia := up.dot(get_inverse_inertia_tensor() * up)
+	if inverse_inertia <= 0.0:
+		return
+	var yaw := angular_velocity.dot(up)
+	var ceiling := 1.55 if handbrake else lerpf(1.65, 0.65, smoothstep(5.0, 25.0, speed))
+	var excess := yaw - clampf(yaw, -ceiling, ceiling)
+	var correction := excess * 24.0
+	if neutral:
+		correction += (yaw - excess) * 6.0
+	apply_torque(-up * correction / inverse_inertia)
+
+
 func _physics_process(delta: float) -> void:
 	if emp_stall_timer > 0.0:
 		emp_stall_timer = maxf(0.0, emp_stall_timer - delta)
@@ -520,7 +547,8 @@ func _physics_process(delta: float) -> void:
 	var handbrake := false
 	var boost_req := false
 
-	if _input_override_active or (_use_ai_inputs and driver == null):
+	var automated := _input_override_active or (_use_ai_inputs and driver == null)
+	if automated:
 		throttle = _ai_throttle
 		steer_in = _ai_steer
 		handbrake = _ai_handbrake
@@ -542,15 +570,18 @@ func _physics_process(delta: float) -> void:
 		boost_req = false
 		handbrake = true
 
-	var target_steer := steer_in * deg_to_rad(steer_max_deg)
-	_steer_angle = move_toward(_steer_angle, target_steer, delta * 5.2)
-
 	var fwd := -global_transform.basis.z
 	var up := global_transform.basis.y
 	var right := global_transform.basis.x
 	var forward_speed := linear_velocity.dot(fwd)
 	var lateral_speed := linear_velocity.dot(right)
 	var speed_mps := linear_velocity.length()
+	var player_controlled := driver != null and not automated
+	var assist_input := steer_in
+	if player_controlled:
+		assist_input = _steer_player(steer_in, speed_mps, handbrake, delta)
+	else:
+		_steer_angle = move_toward(_steer_angle, steer_in * deg_to_rad(steer_max_deg), delta * 5.2)
 
 	is_boosting = boost_req and nitro_charge > 0.03 and throttle > 0.05 and emp_stall_timer <= 0.0
 	if is_boosting:
@@ -580,7 +611,11 @@ func _physics_process(delta: float) -> void:
 			var comp_vel := (comp - float(w["prev_comp"])) / maxf(delta, 0.001)
 			var spring_f := maxf(0.0, comp * stiffness + comp_vel * damping)
 			var offset := ray_origin - global_position
-			apply_force(up * spring_f, offset)
+			# Unequal axle loads pitch the body even at rest. A tilted spring
+			# must not push the vehicle along a flat road.
+			var normal := ray.get_collision_normal()
+			var support := normal if not automated and normal.dot(up) > 0.7 else up
+			apply_force(support * spring_f, offset)
 
 			var v_wheel := linear_velocity + angular_velocity.cross(offset)
 			var v_lat := v_wheel.dot(w_right)
@@ -629,8 +664,10 @@ func _physics_process(delta: float) -> void:
 
 	# Handbrake drift yaw assist + nitro recharge
 	is_drifting = grounded_count >= 2 and speed_mps > 4.5 and (handbrake or absf(lateral_speed) > 2.2)
+	if player_controlled and grounded_count >= 2:
+		_stabilize_yaw(up, is_zero_approx(steer_in), handbrake, speed_mps)
 	if is_drifting and handbrake and absf(steer_in) > 0.08:
-		apply_torque(up * steer_in * drift_yaw_assist)
+		apply_torque(up * assist_input * drift_yaw_assist)
 	if is_drifting:
 		nitro_charge = minf(1.0, nitro_charge + delta * 0.28)
 
@@ -674,6 +711,16 @@ func _update_chase_camera(delta: float, speed_mps: float) -> void:
 		offset = Vector3(0.0, 1.25, -0.55)
 		look_ahead = Vector3(0.0, 1.15, -18.0)
 
+	if _chassis:
+		var bounds := _chassis.get_aabb()
+		if camera_mode == 2:
+			# The sculpted glass is opaque. Put the RHD view ahead of it.
+			offset = Vector3(_driver_seat.position.x, _driver_seat.position.y + 0.67, bounds.position.z + 0.35)
+			look_ahead.y = offset.y - 0.35
+		else:
+			# Clear the minibus roof and maintain the same rear framing.
+			offset.y += maxf(0.0, bounds.end.y - 1.75)
+			offset.z += maxf(0.0, bounds.end.z - 2.35)
 	var target_pos := global_transform * offset
 	var look_pos := global_transform * look_ahead
 	var blend := 1.0 if camera_mode == 2 else clampf(delta * 10.0, 0.0, 1.0)

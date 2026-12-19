@@ -35,6 +35,11 @@ var bus_shelter_count: int = 0
 var scaffolding_count: int = 0
 var neon_count: int = 0
 
+# Mount basis X points out of the wall. The landmark spawner consumes its
+# closest sockets first; each remaining socket gets at most one shop sign.
+var sockets: Array[Transform3D] = []
+var _ground: Dictionary = {}
+
 var _rng := RandomNumberGenerator.new()
 var _road_hash: Dictionary = {}
 var _light_anchors: Array[Dictionary] = []  # {"pos": Vector3, "color": Color, "energy": float}
@@ -55,8 +60,10 @@ func _ready() -> void:
 	_verify_t015 = args.has("--verify-t015")
 	_verify_t017 = args.has("--verify-t017")
 
+	_load_supports()
 	_create_light_pool()
 	_populate_city_and_hills()
+	_ground.clear()
 
 	if EventBus != null:
 		EventBus.time_of_day_changed.connect(_on_time_of_day_changed)
@@ -161,17 +168,19 @@ func _populate_city_and_hills() -> void:
 		var fwd := dir_xz.normalized()
 		var right := Vector3(-fwd.z, 0.0, fwd.x)
 
-		for side: float in [-1.0, 1.0]:
+		for attempt in 4:
+			var side := -1.0 if attempt % 2 == 0 else 1.0
 			var t := _rng.randf_range(0.15, 0.85)
 			var base_pt := a.lerp(b, t)
 			var lat := _rng.randf_range(12.5, 48.0)
 			var pos: Vector3 = base_pt + right * (side * lat)
+			pos.y = _terrain_height(pos)
 			if pos.z <= -280.0 or pos.y < 22.0:
 				continue
 			if not _is_clear_of_roads(pos.x, pos.z, 10.5):
 				continue
 			# Embed slightly (-1.2 m) into hillside slope so trunks sit cleanly on terrain
-			pos.y -= _rng.randf_range(0.8, 2.2)
+			pos.y -= 1.2
 			var yaw := _rng.randf_range(0.0, TAU)
 			var sc := _rng.randf_range(0.95, 1.65)
 			var xf := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(sc, sc * _rng.randf_range(0.9, 1.25), sc)), pos)
@@ -190,7 +199,6 @@ func _populate_city_and_hills() -> void:
 	var street_palm_xforms: Array[Transform3D] = []
 	var shelter_xforms: Array[Transform3D] = []
 	var scaffold_xforms: Array[Transform3D] = []
-	var neon_xforms: Array[Array] = [[], [], [], [], [], []]
 
 	var edge_idx := 0
 	for ue in urban_edges:
@@ -233,7 +241,7 @@ func _populate_city_and_hills() -> void:
 		if street_palm_xforms.size() < 120 and (rclass in ["primary", "secondary"] or a.y < 10.0) and edge_idx % 3 == 0:
 			var p_side := 1.0 if (edge_idx % 2 == 0) else -1.0
 			var p_pos := a.lerp(b, 0.32) + right * (p_side * (curb_dist + 0.9))
-			if _is_clear_of_other_roads(p_pos.x, p_pos.z, eid, 4.2):
+			if _is_clear_of_other_roads(p_pos.x, p_pos.z, eid, 4.2) and _clear_of_signs(p_pos):
 				var p_sc := _rng.randf_range(0.85, 1.15)
 				street_palm_xforms.append(Transform3D(Basis(Vector3.UP, _rng.randf_range(0.0, TAU)).scaled(Vector3.ONE * p_sc), p_pos))
 
@@ -251,25 +259,6 @@ func _populate_city_and_hills() -> void:
 			var sc_pos := a.lerp(b, 0.5) + right * (sc_side * (curb_dist + 3.4))
 			var sc_basis := Basis.looking_at(-right * sc_side, Vector3.UP)
 			scaffold_xforms.append(Transform3D(sc_basis, sc_pos))
-
-		# Dense overhanging Cantonese neon corridors
-		if rclass in ["primary", "secondary", "tertiary"] and (edge_idx % 2 == 0 or elen > 28.0):
-			var sign_count := 2 if elen > 34.0 else 1
-			for si in range(sign_count):
-				var nt := (float(si) + 0.35) / float(sign_count)
-				var n_side := 1.0 if ((edge_idx + si) % 2 == 0) else -1.0
-				var n_height := _rng.randf_range(5.8, 10.6)
-				var n_pos := a.lerp(b, nt) + right * (n_side * (curb_dist + 0.3)) + Vector3(0.0, n_height, 0.0)
-				# Face readable along road axis (fwd)
-				var n_basis := Basis.looking_at(fwd if si % 2 == 0 else -fwd, Vector3.UP)
-				var bucket := (edge_idx + si) % NEON_SPECS.size()
-				neon_xforms[bucket].append(Transform3D(n_basis, n_pos))
-				if (edge_idx + si) % 2 == 0:
-					_light_anchors.append({
-						"pos": n_pos - Vector3(0.0, 1.0, 0.0),
-						"color": NEON_SPECS[bucket]["color"],
-						"energy": 1.25,
-					})
 
 	# Traffic lights at major urban intersections
 	var traffic_xforms: Array[Transform3D] = []
@@ -323,6 +312,87 @@ func _populate_city_and_hills() -> void:
 	bus_shelter_count = shelter_xforms.size()
 	scaffolding_count = scaffold_xforms.size()
 
+
+func _load_supports() -> void:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://world/street_supports.json"))
+	if not data is Dictionary:
+		return
+	for row in data.mounts:
+		var x := Vector3(row[3], 0, row[4]).normalized()
+		sockets.append(Transform3D(Basis(x, Vector3.UP, x.cross(Vector3.UP)), Vector3(row[0], row[1], row[2])))
+	for key in data.ground:
+		_ground[key] = Marshalls.base64_to_raw(data.ground[key])
+
+
+func _clear_of_signs(pos: Vector3) -> bool:
+	# Keep canopies out of both approaches to the projecting sign faces.
+	for mount in sockets:
+		var local := mount.basis.transposed() * (pos - mount.origin)
+		if absf(local.z) < 10.0 and local.x > -1.0 and local.x < 8.0:
+			return false
+	return true
+
+
+func _terrain_height(pos: Vector3) -> float:
+	var tile := Vector2i(floori(pos.x / 500.0), floori(pos.z / 500.0))
+	var key := "%d,%d" % [tile.x, tile.y]
+	if not _ground.has(key):
+		return -INF
+	var bytes: PackedByteArray = _ground[key]
+	var uv := (Vector2(pos.x, pos.z) / 500.0 - Vector2(tile)) * 64.0
+	var cell := Vector2i(uv).min(Vector2i(63, 63))
+	var offset := 2 * (cell.x + 65 * cell.y)
+	var f := uv - Vector2(cell)
+	# Barycentric weights for the exported p00-p11 diagonal, in decimetres.
+	return 0.1 * (bytes.decode_s16(offset) * (1.0 - maxf(f.x, f.y))
+		+ bytes.decode_s16(offset + 132) * minf(f.x, f.y)
+		+ bytes.decode_s16(offset + 2) * maxf(0.0, f.x - f.y)
+		+ bytes.decode_s16(offset + 130) * maxf(0.0, f.y - f.x))
+
+
+func _sign_mesh(size: Vector3, face: Material, steel: Material) -> ArrayMesh:
+	# A BoxMesh uses a 3x2 atlas. Give each outward-facing quad a full UV
+	# rectangle instead, rotating (not mirroring) the second one by 180°.
+	var mesh := ArrayMesh.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(size.x, size.y)
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side: float in [-1.0, 1.0]:
+		var pose := Transform3D(Basis(Vector3.UP, PI if side < 0 else 0.0), Vector3(0, 0, side * (size.z * 0.5 + 0.005)))
+		surface.append_from(quad, 0, pose)
+	surface.set_material(face)
+	surface.commit(mesh)
+	var box := BoxMesh.new()
+	box.size = size
+	surface.clear()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.append_from(box, 0, Transform3D.IDENTITY)
+	box.size = Vector3(0.48, 0.12, 0.12)
+	for side: float in [-1.0, 1.0]:
+		var arm := Vector3(-size.x * 0.5 - 0.19, side * size.y * 0.33, 0.0)
+		surface.append_from(box, 0, Transform3D(Basis.IDENTITY, arm))
+	surface.set_material(steel)
+	surface.commit(mesh)
+	return mesh
+
+
+func populate_signs() -> void:
+	var neon_xforms: Array[Array] = [[], [], [], [], [], []]
+	for i in sockets.size():
+		var mount := sockets[i]
+		if mount == Transform3D.IDENTITY:
+			continue
+		var bucket := (i + 3) % NEON_SPECS.size()
+		var size: Vector3 = NEON_SPECS[bucket].size
+		var pose := mount.translated_local(Vector3(size.x * 0.5 + 0.38, 0.0, 0.0))
+		neon_xforms[bucket].append(pose)
+		if i % 2 == 0:
+			_light_anchors.append({"pos": pose.origin + Vector3.DOWN, "color": NEON_SPECS[bucket].color, "energy": 1.25})
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color(0.115, 0.135, 0.16)
+	steel.metallic = 0.55
+	steel.roughness = 0.48
 	# Build 6 neon sign MultiMesh batches with high-contrast Cantonese emissive textures
 	for bi in range(NEON_SPECS.size()):
 		var spec: Dictionary = NEON_SPECS[bi]
@@ -330,8 +400,6 @@ func _populate_city_and_hills() -> void:
 		if batch.is_empty():
 			continue
 		var tex := load(str(spec["tex"])) as Texture2D
-		var box := BoxMesh.new()
-		box.size = spec["size"]
 		var mat := StandardMaterial3D.new()
 		mat.albedo_texture = tex
 		mat.roughness = 0.32
@@ -339,14 +407,16 @@ func _populate_city_and_hills() -> void:
 		mat.emission_enabled = true
 		mat.emission = spec["color"]
 		mat.emission_texture = tex
+		mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 		mat.emission_energy_multiplier = 1.25
-		box.material = mat
+		var sign_mesh := _sign_mesh(spec["size"], mat, steel)
 		_neon_materials.append(mat)
 		var typed_xforms: Array[Transform3D] = []
 		for xf in batch:
 			typed_xforms.append(xf)
-		_build_multimesh("CantoneseNeonMM_%d" % bi, box, typed_xforms, false)
+		_build_multimesh("CantoneseNeonMM_%d" % bi, sign_mesh, typed_xforms, false)
 		neon_count += typed_xforms.size()
+	_on_time_of_day_changed(GameState.time_of_day_hour, GameState.time_phase)
 
 
 func _add_road_point_to_hash(pt: Vector3, edge_id: int = -1) -> void:
@@ -451,11 +521,11 @@ func _on_time_of_day_changed(_hour: float, phase_name: String) -> void:
 	var lamp_energy := 0.15
 	_pool_target_energy = 0.0
 	if phase_name == "sunset":
-		neon_energy = 1.15
+		neon_energy = 0.86
 		lamp_energy = 2.6
 		_pool_target_energy = 2.4
 	elif phase_name == "night":
-		neon_energy = 1.35
+		neon_energy = 1.05
 		lamp_energy = 4.2
 		_pool_target_energy = 3.8
 

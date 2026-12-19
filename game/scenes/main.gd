@@ -16,14 +16,36 @@ const TRAFFIC_GRAPH_PATH := "res://world/traffic_graph.json"
 @onready var game_hud: GameHUD = $GameHUD
 
 var _road_nodes_pos: Array[Vector3] = []
-var _spawn_road_pos: Vector3 = Vector3(123.54, 15.0, -179.84)
-var _spawn_road_dir: Vector3 = Vector3(0.89, 0.0, 0.45).normalized()
+# Surveyed sidewalk and left kerbs on graph approaches 2721, 4308, 4352 and 3875.
+# Y is a deck hint only; no body is exposed until its own LOD0 support exists.
+const ARRIVAL := Vector3(237.201, 3.92, -136.239)
+const ARRIVAL_YAW := -2.13
+const PARKING := {
+	"taxi": [Vector3(239.979, 3.847, -132.894), Vector3(.940269, 0, .340434)],
+	"tuner": [Vector3(128.601, 3.81, -171.203), Vector3(.911309, 0, .411723)],
+	"minibus": [Vector3(353.532, 4.74, -346.243), Vector3(-.277844, 0, .960626)],
+	"police": [Vector3(390.340, 2.96, -268.820), Vector3(.940686, 0, .339280)],
+}
+var _parked: Dictionary = {}
+var _vacated: Array[DriftVehicleController] = []
+var _continue_disabled: bool
 var _initial_grounding_done: bool = false
 var _time_preset_idx: int = 1  # 0=day, 1=sunset, 2=rainy_midnight
 var _verify_mode: bool = false
 var _verify_t016: bool = false
 var _verify_frames: int = 0
 var _verify_done: bool = false
+
+
+func _enter_tree() -> void:
+	# Before the children register physics bodies or the streamer polls its target.
+	$EntitiesRoot/Player.position = ARRIVAL
+	for car in $EntitiesRoot/Vehicles.get_children():
+		var bay: Array = PARKING[car.vehicle_preset]
+		car.transform = Transform3D(Basis.looking_at(bay[1]), bay[0])
+		car.freeze = true
+		car.visible = false
+		car.process_mode = Node.PROCESS_MODE_DISABLED
 
 
 func _ready() -> void:
@@ -38,20 +60,25 @@ func _ready() -> void:
 	if world_env != null and world_env.environment != null:
 		world_env.environment.tonemap_mode = Environment.TONE_MAPPER_AGX
 
-	_load_central_road_anchor()
+	_load_respawn_nodes()
 
-	# Place player at Central road anchor before initial streaming poll so LOD0 prioritizes Central
-	if player_spawn != null:
-		player_spawn.global_position = _spawn_road_pos
-	if player != null:
-		player.global_position = _spawn_road_pos + Vector3(0.0, 1.0, 0.0)
-		player.set_physics_process(false)
-		if player.camera != null:
-			player.camera.current = true
-
-	for v in _get_initial_vehicles():
-		v.freeze = true
-		v.global_position = _spawn_road_pos + Vector3(0.0, 2.0, 0.0)
+	player_spawn.global_position = ARRIVAL
+	player.set_physics_process(false)
+	player._yaw = ARRIVAL_YAW
+	player._pitch = -.085
+	player.camera_pivot.rotation = Vector3(player._pitch, ARRIVAL_YAW, 0)
+	player.visuals.rotation.y = ARRIVAL_YAW
+	player.camera.current = true
+	_continue_disabled = $MenusRoot.continue_button.disabled
+	$MenusRoot.continue_button.disabled = true
+	$MenusRoot.play_button.disabled = true
+	for car in _get_initial_vehicles():
+		_parked[car] = Vector2i(car.collision_layer, car.collision_mask)
+		car.set_physics_process(false)  # Frozen spring forces would accumulate until entry.
+		car.collision_layer = 0
+		car.collision_mask = 0
+		car.remove_from_group("vehicles")
+		car.add_to_group("reserved_bays")
 
 	if world_streamer != null:
 		if player != null:
@@ -73,13 +100,19 @@ func _process(_delta: float) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if not _initial_grounding_done or Engine.get_physics_frames() % 12 == 0:
+		_refresh_parking()
 	if not _initial_grounding_done:
-		var counts: Dictionary = world_streamer.get_loaded_chunk_counts() if world_streamer.has_method("get_loaded_chunk_counts") else {}
-		if int(counts.get("lod0", 0)) >= 1:
-			var hit := _raycast_terrain(_spawn_road_pos.x, _spawn_road_pos.z)
-			if not hit.is_empty():
-				_ground_initial_entities(hit["position"])
-				_initial_grounding_done = true
+		var foot := _surface(ARRIVAL, &"Sidewalks_Collision")
+		if foot.is_empty() or not $EntitiesRoot/Vehicles/HK_Urban_Taxi.visible:
+			return
+		player.global_position = foot.position + Vector3.UP * .035
+		player.velocity = Vector3.ZERO
+		player_spawn.global_position = player.global_position
+		player.set_physics_process(true)
+		_initial_grounding_done = true
+		$MenusRoot.continue_button.disabled = _continue_disabled
+		$MenusRoot.play_button.disabled = false
 		return
 
 	if (_verify_mode or _verify_t016) and not _verify_done:
@@ -134,7 +167,7 @@ func respawn_on_nearest_road() -> void:
 	if target_node == null:
 		return
 	var cur := target_node.global_position
-	var best_pos := _spawn_road_pos
+	var best_pos := ARRIVAL
 	var best_dist := INF
 	for rp in _road_nodes_pos:
 		var d := Vector2(rp.x - cur.x, rp.z - cur.z).length()
@@ -156,11 +189,18 @@ func respawn_on_nearest_road() -> void:
 
 
 func _on_player_entered_vehicle(vehicle: Node3D) -> void:
+	_vacated.erase(vehicle)
+	if _parked.erase(vehicle):
+		vehicle.remove_from_group("reserved_bays")
+		(vehicle as RigidBody3D).freeze = false
+		vehicle.set_physics_process(true)
 	if world_streamer != null and is_instance_valid(vehicle):
 		world_streamer.target_node_path = world_streamer.get_path_to(vehicle)
 
 
-func _on_player_exited_vehicle(_vehicle: Node3D) -> void:
+func _on_player_exited_vehicle(vehicle: Node3D) -> void:
+	if vehicle is DriftVehicleController and vehicle.get_parent() == vehicles_root:
+		_vacated.append(vehicle)
 	if world_streamer != null and is_instance_valid(player):
 		world_streamer.target_node_path = world_streamer.get_path_to(player)
 
@@ -177,7 +217,7 @@ func _get_active_focus_position() -> Vector3:
 		return GameState.current_vehicle.global_position
 	if is_instance_valid(player):
 		return player.global_position
-	return _spawn_road_pos
+	return ARRIVAL
 
 
 func _get_initial_vehicles() -> Array[DriftVehicleController]:
@@ -190,7 +230,7 @@ func _get_initial_vehicles() -> Array[DriftVehicleController]:
 	return out
 
 
-func _load_central_road_anchor() -> void:
+func _load_respawn_nodes() -> void:
 	_road_nodes_pos.clear()
 	if not FileAccess.file_exists(TRAFFIC_GRAPH_PATH):
 		return
@@ -202,27 +242,6 @@ func _load_central_road_anchor() -> void:
 	for n in data.get("nodes", []):
 		var p: Array = n["pos"]
 		_road_nodes_pos.append(Vector3(float(p[0]), float(p[1]), float(p[2])))
-
-	var best_score := INF
-	for e in data.get("edges", []):
-		var rclass := str(e.get("road_class", ""))
-		if rclass != "primary" and rclass != "trunk" and rclass != "secondary":
-			continue
-		var wpts: Array = e.get("waypoints", [])
-		if wpts.size() < 2:
-			continue
-		var p0 := Vector3(float(wpts[0][0]), float(wpts[0][1]), float(wpts[0][2]))
-		var p1 := Vector3(float(wpts[wpts.size() - 1][0]), float(wpts[wpts.size() - 1][1]), float(wpts[wpts.size() - 1][2]))
-		var mid := (p0 + p1) * 0.5
-		var seg_len := Vector2(p1.x - p0.x, p1.z - p0.z).length()
-		var dist_origin := Vector2(mid.x, mid.z).length()
-		if seg_len >= 25.0 and dist_origin < 450.0 and mid.y < 18.0 and absf(p1.y - p0.y) < 2.5:
-			if dist_origin < best_score:
-				best_score = dist_origin
-				_spawn_road_pos = mid
-				var dir_xz := Vector3(p1.x - p0.x, 0.0, p1.z - p0.z)
-				if dir_xz.length() > 0.1:
-					_spawn_road_dir = dir_xz.normalized()
 
 
 func _raycast_terrain(x: float, z: float) -> Dictionary:
@@ -239,31 +258,69 @@ func _raycast_terrain(x: float, z: float) -> Dictionary:
 	return space.intersect_ray(query)
 
 
-func _ground_initial_entities(road_hit: Vector3) -> void:
-	var fwd := _spawn_road_dir
-	var right := Vector3.UP.cross(fwd).normalized()
+func _surface(p: Vector3, expected: StringName) -> Dictionary:
+	var ray := PhysicsRayQueryParameters3D.create(p + Vector3.UP, p - Vector3.UP, GameState.LAYER_WORLD_TERRAIN)
+	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+	if hit.is_empty() or hit.collider.name != expected or hit.normal.y < .96:
+		return {}
+	return hit
 
-	if player != null:
-		var p_xz := road_hit + right * 4.2
-		var p_hit := _raycast_terrain(p_xz.x, p_xz.z)
-		var p_y := float(p_hit["position"].y) if not p_hit.is_empty() else road_hit.y
-		player.global_position = Vector3(p_xz.x, p_y + 0.18, p_xz.z)
-		player.velocity = Vector3.ZERO
-		player.set_physics_process(true)
-		if player_spawn != null:
-			player_spawn.global_position = player.global_position
 
-	var vehicles := _get_initial_vehicles()
-	for i in range(vehicles.size()):
-		var v := vehicles[i]
-		var slot_xz := road_hit + fwd * (float(i - 1) * 7.8)
-		var v_hit := _raycast_terrain(slot_xz.x, slot_xz.z)
-		var v_y := float(v_hit["position"].y) if not v_hit.is_empty() else road_hit.y
-		v.global_position = Vector3(slot_xz.x, v_y + 0.14, slot_xz.z)
-		v.look_at(v.global_position + fwd * 10.0, Vector3.UP)
-		v.linear_velocity = Vector3.ZERO
-		v.angular_velocity = Vector3.ZERO
-		v.freeze = false
+func _refresh_parking() -> void:
+	# Cars left behind can coast normally. When their chunk loses collision,
+	# suspend them at the last pose instead of losing them below the map.
+	for car in _vacated:
+		if not is_instance_valid(car):
+			continue
+		var pos := car.global_position
+		var ray := PhysicsRayQueryParameters3D.create(pos + Vector3.UP, pos - Vector3.UP * 3.0, GameState.LAYER_WORLD_TERRAIN)
+		var loaded := not get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+		if loaded == car.visible:
+			continue
+		if not loaded and pos.distance_to(_get_active_focus_position()) < 100.0:
+			continue
+		car.freeze = not loaded
+		car.set_physics_process(loaded)
+		car.process_mode = Node.PROCESS_MODE_INHERIT if loaded else Node.PROCESS_MODE_DISABLED
+		car.visible = loaded
+		if loaded:
+			car.add_to_group("vehicles")
+		else:
+			car.linear_velocity = Vector3.ZERO
+			car.angular_velocity = Vector3.ZERO
+			car.remove_from_group("vehicles")
+
+	for car: DriftVehicleController in _parked:
+		var bay: Array = PARKING[car.vehicle_preset]
+		var pos: Vector3 = bay[0]
+		var hit := _surface(pos, &"Roads_Collision")
+		if hit.is_empty():
+			if car.visible:
+				car.hide()
+				car.collision_layer = 0
+				car.collision_mask = 0
+				car.remove_from_group("vehicles")
+				car.process_mode = Node.PROCESS_MODE_DISABLED
+			continue
+		if car.visible:
+			continue
+		var supported := true
+		var half_length := 3.0 if car.vehicle_preset == "minibus" else 2.0
+		var half_width := 1.4 if car.vehicle_preset == "minibus" else .98
+		for end in [-half_length, half_length]:
+			for side in [-half_width, half_width]:
+				var corner := pos + car.basis * Vector3(side, 0, end)
+				if _surface(corner, &"Roads_Collision").is_empty():
+					supported = false
+		if not supported:
+			continue
+		car.global_position = hit.position + Vector3.UP * .08
+		var layers: Vector2i = _parked[car]
+		car.collision_layer = layers.x
+		car.collision_mask = layers.y
+		car.process_mode = Node.PROCESS_MODE_INHERIT
+		car.add_to_group("vehicles")
+		car.show()
 
 
 func _count_chunk_colliders(node: Node, out_counts: Dictionary) -> void:
@@ -297,6 +354,8 @@ func _run_integration_verification() -> void:
 	var vehicles := _get_initial_vehicles()
 	assert(vehicles.size() == 4, "Expected 4 Central HK vehicles, got %d" % vehicles.size())
 	for v in vehicles:
+		assert(v.visible and v.collision_layer != 0 and v.is_in_group("vehicles"), "Inactive bay: " + v.name)
+		assert(not _surface(v.global_position, &"Roads_Collision").is_empty(), "Wrong surface: " + v.name)
 		var v_hit := _raycast_terrain(v.global_position.x, v.global_position.z)
 		assert(not v_hit.is_empty(), "Vehicle not over terrain: " + v.name)
 		assert(absf(v.global_position.y - float(v_hit["position"].y)) < 2.5, "Vehicle not grounded: " + v.name)

@@ -1,7 +1,28 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://ui/game_hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://ui/minimap_widget.gd" id="2_minimap"]
+
+[sub_resource type="StyleBoxFlat" id="DrivingPanel"]
+bg_color = Color(0.022, 0.05, 0.092, 0.94)
+border_width_left = 4
+border_color = Color(0.33, 0.945, 0.875, 1)
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+shadow_color = Color(0, 0, 0, 0.32)
+shadow_size = 5
+
+[sub_resource type="StyleBoxFlat" id="NitroTrack"]
+bg_color = Color(0.16, 0.23, 0.3, 1)
+
+[sub_resource type="StyleBoxFlat" id="NitroFill"]
+bg_color = Color(0.33, 0.945, 0.875, 1)
+
+[sub_resource type="FontVariation" id="SpeedFont"]
+variation_embolden = 0.65
+variation_transform = Transform2D(1, 0, -0.12, 1, 0, 0)
+spacing_top = -9
+spacing_bottom = -9
 
 [node name="GameHUD" type="CanvasLayer"]
 script = ExtResource("1_hud")
@@ -104,37 +125,102 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -300.0
-offset_top = -124.0
+offset_left = -366.0
+offset_top = -240.0
 offset_right = -20.0
 offset_bottom = -20.0
 grow_horizontal = 0
 grow_vertical = 0
+theme_override_styles/panel = SubResource("DrivingPanel")
 
 [node name="Margin" type="MarginContainer" parent="BottomRightPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 10
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 12
 
 [node name="VBox" type="VBoxContainer" parent="BottomRightPanel/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 5
 
-[node name="SpeedLabel" type="Label" parent="BottomRightPanel/Margin/VBox"]
+[node name="VehicleName" type="Label" parent="BottomRightPanel/Margin/VBox"]
+unique_name_in_owner = true
 layout_mode = 2
-text = "000 KM/H  •  HK Urban Taxi"
+theme_override_colors/font_color = Color(0.79, 0.86, 0.93, 1)
+theme_override_font_sizes/font_size = 20
+text = "HK Urban Taxi"
 
-[node name="DriftStatusLabel" type="Label" parent="BottomRightPanel/Margin/VBox"]
+[node name="Readout" type="HBoxContainer" parent="BottomRightPanel/Margin/VBox"]
 layout_mode = 2
-text = "CRUISE"
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="SpeedLabel" type="Label" parent="BottomRightPanel/Margin/VBox/Readout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(174, 0)
+layout_mode = 2
+theme_override_fonts/font = SubResource("SpeedFont")
+theme_override_font_sizes/font_size = 78
+text = "000"
+horizontal_alignment = 2
+
+[node name="Units" type="Label" parent="BottomRightPanel/Margin/VBox/Readout"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.33, 0.945, 0.875, 1)
+theme_override_font_sizes/font_size = 24
+text = "km/h"
+
+[node name="Charge" type="HBoxContainer" parent="BottomRightPanel/Margin/VBox"]
+layout_mode = 2
+
+[node name="Nitro" type="Label" parent="BottomRightPanel/Margin/VBox/Charge"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 17
+text = "NITRO"
+
+[node name="NitroPercent" type="Label" parent="BottomRightPanel/Margin/VBox/Charge"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "0%"
 
 [node name="NitroBar" type="ProgressBar" parent="BottomRightPanel/Margin/VBox"]
-custom_minimum_size = Vector2(0, 10)
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 12)
 layout_mode = 2
-value = 35.0
+theme_override_styles/background = SubResource("NitroTrack")
+theme_override_styles/fill = SubResource("NitroFill")
 show_percentage = false
+
+[node name="Indicators" type="HBoxContainer" parent="BottomRightPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Boost" type="Label" parent="BottomRightPanel/Margin/VBox/Indicators"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 17
+text = "○ BOOST"
+horizontal_alignment = 0
+
+[node name="Drift" type="Label" parent="BottomRightPanel/Margin/VBox/Indicators"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 17
+text = "○ DRIFT"
+horizontal_alignment = 1
+
+[node name="Siren" type="Label" parent="BottomRightPanel/Margin/VBox/Indicators"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 17
+text = "○ SIREN"
+horizontal_alignment = 2
 
 [node name="GadgetPanel" type="PanelContainer" parent="."]
 anchors_preset = 3

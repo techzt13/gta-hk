@@ -87,6 +87,8 @@ class TerrariumDEM:
             r0 = (ty - self.ty_min) * TILE_SIZE
             c0 = (tx - self.tx_min) * TILE_SIZE
             grid[r0 : r0 + TILE_SIZE, c0 : c0 + TILE_SIZE] = arr
+        if not np.isfinite(grid).all() or grid.min() <= -32768:
+            raise ValueError("Missing Terrarium elevation data")
         return grid
 
     def sample_latlon(self, lats: np.ndarray | float, lons: np.ndarray | float) -> np.ndarray:
@@ -102,8 +104,8 @@ class TerrariumDEM:
         lat_rad = np.radians(lats_arr)
         yf = (1.0 - np.arcsinh(np.tan(lat_rad)) / math.pi) / 2.0 * n
 
-        px = (xf - self.tx_min) * TILE_SIZE
-        py = (yf - self.ty_min) * TILE_SIZE
+        px = (xf - self.tx_min) * TILE_SIZE - .5
+        py = (yf - self.ty_min) * TILE_SIZE - .5
 
         h, w = self._grid.shape
         px = np.clip(px, 0.0, float(w - 2))
@@ -127,10 +129,64 @@ class TerrariumDEM:
         )
         return out[0] if scalar else out
 
+    def fit_urban_ground(self, xs, zs, bases, proj):
+        """Use low CSDI plinths as ground observations, not roof-contaminated DSM.
+
+        A neighbourhood lower quartile rejects towers on elevated podiums. Fade
+        out near sparse coverage and retain the original DEM off the urban grid.
+        """
+        from collections import defaultdict
+        buckets = defaultdict(list)
+        for x, z, base in zip(xs, zs, bases):
+            try:
+                y = float(base)
+            except (ValueError, TypeError):
+                continue
+            if .5 <= y < 600:
+                buckets[math.floor(x/100), math.floor(z/100)].append((x, z, y))
+        if not buckets:
+            return
+        # Only fit the northern built-up corridor. Real uplands retain relief.
+        X, Z = np.meshgrid(np.arange(-1800, 3901, 20), np.arange(-1100, 1001, 20))
+        raw = self.sample_local(X.ravel(), Z.ravel(), proj).reshape(X.shape)
+        fit = raw.copy()
+        confidence = np.zeros_like(raw)
+        for (ix, iz) in buckets:
+            points = [p for a in range(ix-2, ix+3) for b in range(iz-2, iz+3)
+                      for p in buckets.get((a,b), ())]
+            x, z, y = np.asarray(points).T
+            for i, j in zip(*np.where((X//100 == ix) & (Z//100 == iz))):
+                d = np.hypot(x-X[i,j], z-Z[i,j])
+                near = y[d < 135]
+                if len(near) >= 3:
+                    fit[i,j] = np.quantile(near, .25)
+                    confidence[i,j] = 1
+        # Fill empty blocks (parks and wide boulevards) by normalized convolution.
+        def blur(a):
+            for _ in range(12):
+                for axis in (0, 1):
+                    a = (np.roll(a, 1, axis) + 2*a + np.roll(a, -1, axis)) * .25
+            return a
+        w = blur(confidence)
+        model = blur(fit * confidence) / np.maximum(w, 1e-6)
+        fade = np.minimum.reduce([X+1800, 3900-X, Z+1100, 1000-Z]) / 250
+        w = np.minimum(np.clip(w * 4, 0, 1), np.clip(fade, 0, 1))
+        self._urban = np.stack((model, w))
+
     def sample_local(self, xs: np.ndarray, zs: np.ndarray, proj: HKProjection) -> np.ndarray:
         """Sample DEM heights at local metric coordinates (xs, zs)."""
         lats, lons = proj.local_arrays_to_wgs84(xs, zs)
-        return self.sample_latlon(lats, lons)
+        raw = self.sample_latlon(lats, lons)
+        if not hasattr(self, "_urban"):
+            return raw
+        u = np.clip((np.asarray(xs)+1800)/20, 0, self._urban.shape[2]-1.000001)
+        v = np.clip((np.asarray(zs)+1100)/20, 0, self._urban.shape[1]-1.000001)
+        i, j = u.astype(int), v.astype(int)
+        f, g = u-i, v-j
+        a = self._urban
+        model, weight = ((1-g)*((1-f)*a[:,j,i] + f*a[:,j,i+1]) +
+                         g*((1-f)*a[:,j+1,i] + f*a[:,j+1,i+1]))
+        return raw + weight * (model - raw)
 
 
 def smooth_polyline_elevations(
@@ -179,7 +235,7 @@ def carve_roads_into_grid(
     best_half_w = np.zeros(gx.shape, dtype=np.float64)
 
     for p0, p1, half_w in road_segments:
-        shoulder_hw = half_w + 1.2
+        shoulder_hw = half_w + 5.5
         max_r = shoulder_hw + embankment_margin_m
         minx = min(p0[0], p1[0]) - max_r
         maxx = max(p0[0], p1[0]) + max_r
@@ -208,7 +264,7 @@ def carve_roads_into_grid(
         if np.any(update):
             idx = np.where(mask)[0][update]
             best_dist[idx] = dist[update]
-            best_target_y[idx] = proj_y[update] - 0.10
+            best_target_y[idx] = proj_y[update] - 0.16
             best_half_w[idx] = shoulder_hw
 
     affected = np.isfinite(best_dist)

@@ -32,6 +32,16 @@ Both machines sync workspace files in real time via **Syncthing**.
 
 ---
 
+## Manager handoffs
+
+Before sending any assignment, revision or follow-up in chat, save the copy-paste prompt in `PROMPTS.md`. Update the relevant task or workflow Markdown when scope, ownership, status or rules change. Distinguish sent instructions from verified completion.
+
+## Research handoffs (both agents)
+
+Every research assignment requires a shared Markdown report at `docs/research/<task>-<topic>.md`, even when no game code changes. Chat and truncated notifications do not count as delivery. Include the recommendation, evidence and source links, unresolved questions, and next steps.
+
+For research-only work, lock just the report under a separate ID such as `T020-research`. Leave implementation files, ownership and task status unchanged. Verify the saved report, announce its relative path with `--files` and a short summary, then unlock the report.
+
 ## Directory Ownership (Parallel Track Separation)
 
 To work simultaneously with zero merge/sync conflicts:

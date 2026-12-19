@@ -76,8 +76,7 @@ func hijack_nearest_traffic(player_node: PlayerController, max_dist_m: float = 7
 	var preset := str(chosen["preset"])
 
 	# Recycle AI slot out of the way
-	chosen["active"] = false
-	ai_node.visible = false
+	_recycle(chosen)
 	ai_node.global_position = Vector3(0.0, -500.0, 0.0)
 
 	var drivable := VEHICLE_BASE_SCENE.instantiate() as DriftVehicleController
@@ -131,6 +130,7 @@ func _load_traffic_graph() -> void:
 			"from": from_id,
 			"to": to_id,
 			"oneway": oneway,
+			"offset": 0.0 if oneway else lane_offset_m,
 			"speed_mps": speed_mps,
 			"wpts": wpts,
 		})
@@ -173,13 +173,13 @@ func _init_pool() -> void:
 			car.add_child(mi)
 
 		var body := StaticBody3D.new()
-		body.collision_layer = GameState.LAYER_VEHICLES
+		body.collision_layer = 0
 		body.collision_mask = 0
 		var col := CollisionShape3D.new()
 		var box := BoxShape3D.new()
-		box.size = Vector3(1.85, 1.35, 4.55)
+		box.size = Vector3(2.8, 2.65, 6.8) if preset == "minibus" else Vector3(1.96, 1.45, 4.6)
 		col.shape = box
-		col.position = Vector3(0.0, 0.75, 0.0)
+		col.position = Vector3.UP * (box.size.y * .5 + .1)
 		body.add_child(col)
 		car.add_child(body)
 
@@ -194,6 +194,8 @@ func _init_pool() -> void:
 		add_child(car)
 		_pool.append({
 			"node": car,
+			"body": body,
+			"box": box,
 			"preset": preset,
 			"wheels": wheels,
 			"edge_idx": -1,
@@ -224,8 +226,7 @@ func _physics_process(delta: float) -> void:
 		if bool(slot["active"]):
 			var dist := car.global_position.distance_to(focus)
 			if dist > recycle_radius_m:
-				slot["active"] = false
-				car.visible = false
+				_recycle(slot)
 				continue
 
 		if not bool(slot["active"]):
@@ -234,8 +235,9 @@ func _physics_process(delta: float) -> void:
 			else:
 				continue
 
-		active_count += 1
-		_step_slot(slot, delta, focus, siren_positions, i)
+		_step_slot(slot, delta, siren_positions)
+		if slot.active:
+			active_count += 1
 
 	active_vehicle_count = active_count
 
@@ -254,28 +256,42 @@ func _try_spawn_slot(slot: Dictionary, focus: Vector3, focus_cell: Vector2i, see
 		var pick := candidate_edges[(seed_idx * 17 + attempt * 31 + Time.get_ticks_msec()) % candidate_edges.size()]
 		var ed: Dictionary = _edges[pick]
 		var wpts: PackedVector3Array = ed["wpts"]
-		var mid := wpts[wpts.size() / 2]
-		var d := Vector2(mid.x - focus.x, mid.z - focus.z).length()
+		var rev := (not bool(ed["oneway"])) and ((attempt + seed_idx) % 2 == 1)
+		var first := wpts.size() - 1 if rev else 0
+		var following := first + (-1 if rev else 1)
+		var fwd := wpts[following] - wpts[first]
+		fwd.y = 0.0
+		if fwd.length_squared() < .01:
+			continue
+		fwd = fwd.normalized()
+		var pose := _lane_point(wpts, first, rev, ed.offset)
+		var d := Vector2(pose.x - focus.x, pose.z - focus.z).length()
 		if d < spawn_min_radius_m or d > spawn_max_radius_m:
 			continue
-		if _is_crowded(mid, slot["node"]):
+		var ground := _raycast_ground(pose.x, pose.z, pose.y)
+		if ground < -50.0 or absf(ground - pose.y) > .75:
 			continue
-		var rev := (not bool(ed["oneway"])) and ((attempt + seed_idx) % 2 == 1)
+		pose.y = ground + .02
+		if _is_crowded(pose, slot.node) or not _can_occupy(slot, pose, fwd):
+			continue
 		slot["edge_idx"] = pick
 		slot["reverse"] = rev
 		slot["wp_idx"] = (wpts.size() - 1) if rev else 0
 		slot["t"] = 0.0
 		slot["speed"] = float(ed["speed_mps"])
 		slot["cur_speed"] = float(ed["speed_mps"])
-		slot["active"] = true
 		var car := slot["node"] as Node3D
-		car.global_position = _lane_point(wpts, int(slot["wp_idx"]), rev, lane_offset_m)
+		car.global_transform = Transform3D(Basis.looking_at(fwd), pose)
+		# Reserve synchronously: the next slot sees this transform even before
+		# PhysicsServer updates its broad phase for the newly enabled body.
+		slot.active = true
+		slot.body.collision_layer = GameState.LAYER_VEHICLES
 		car.visible = true
 		return true
 	return false
 
 
-func _step_slot(slot: Dictionary, delta: float, focus: Vector3, siren_positions: Array[Vector3], slot_idx: int) -> void:
+func _step_slot(slot: Dictionary, delta: float, siren_positions: Array[Vector3]) -> void:
 	var ed: Dictionary = _edges[int(slot["edge_idx"])]
 	var wpts: PackedVector3Array = ed["wpts"]
 	var rev: bool = bool(slot["reverse"])
@@ -284,13 +300,11 @@ func _step_slot(slot: Dictionary, delta: float, focus: Vector3, siren_positions:
 
 	var next_wp := (wp_idx - 1) if rev else (wp_idx + 1)
 	if next_wp < 0 or next_wp >= wpts.size():
-		if not _transition_next_edge(slot, ed, rev):
-			slot["active"] = false
-			car.visible = false
+		_recycle(slot)
 		return
 
-	var p0 := _segment_point(wpts, wp_idx, next_wp, lane_offset_m)
-	var p1 := _segment_point_end(wpts, wp_idx, next_wp, lane_offset_m)
+	var p0 := _segment_point(wpts, wp_idx, next_wp, ed.offset)
+	var p1 := _segment_point_end(wpts, wp_idx, next_wp, ed.offset)
 	var seg_vec := Vector2(p1.x - p0.x, p1.z - p0.z)
 	var seg_len := maxf(0.1, seg_vec.length())
 	var fwd := Vector3(seg_vec.x / seg_len, 0.0, seg_vec.y / seg_len)
@@ -302,10 +316,10 @@ func _step_slot(slot: Dictionary, delta: float, focus: Vector3, siren_positions:
 	for sp in siren_positions:
 		if cur_pos.distance_to(sp) < 32.0:
 			target_speed *= 0.25
-			yield_offset = 1.35
+			yield_offset += .6
 			break
 
-	var clearance := _forward_clearance(cur_pos, fwd, car, slot_idx)
+	var clearance := _forward_clearance(cur_pos, fwd, car)
 	if clearance < 7.0:
 		target_speed = 0.0
 	elif clearance < 15.0:
@@ -315,44 +329,56 @@ func _step_slot(slot: Dictionary, delta: float, focus: Vector3, siren_positions:
 	slot["cur_speed"] = cur_speed
 
 	var step_dist := cur_speed * delta
-	total_distance_traveled += step_dist
+	var previous_edge := int(slot.edge_idx)
+	var previous_rev := rev
+	var previous_speed := float(slot.speed)
 	var t := float(slot["t"]) + step_dist / seg_len
 	while t >= 1.0:
-		t -= 1.0
+		var remaining := (t - 1.0) * seg_len
 		wp_idx = next_wp
 		next_wp = (wp_idx - 1) if rev else (wp_idx + 1)
 		if next_wp < 0 or next_wp >= wpts.size():
 			if not _transition_next_edge(slot, ed, rev):
-				slot["active"] = false
-				car.visible = false
+				_recycle(slot)
 				return
 			ed = _edges[int(slot["edge_idx"])]
 			wpts = ed["wpts"]
 			rev = bool(slot["reverse"])
-			wp_idx = int(slot["wp_idx"])
+			wp_idx = wpts.size() - 1 if rev else 0
 			next_wp = (wp_idx - 1) if rev else (wp_idx + 1)
 			if next_wp < 0 or next_wp >= wpts.size():
-				slot["active"] = false
-				car.visible = false
+				_recycle(slot)
 				return
-		p0 = _segment_point(wpts, wp_idx, next_wp, lane_offset_m)
-		p1 = _segment_point_end(wpts, wp_idx, next_wp, lane_offset_m)
+		p0 = _segment_point(wpts, wp_idx, next_wp, ed.offset)
+		p1 = _segment_point_end(wpts, wp_idx, next_wp, ed.offset)
 		seg_vec = Vector2(p1.x - p0.x, p1.z - p0.z)
 		seg_len = maxf(0.1, seg_vec.length())
 		fwd = Vector3(seg_vec.x / seg_len, 0.0, seg_vec.y / seg_len)
 
-	slot["wp_idx"] = wp_idx
-	slot["t"] = t
+		t = remaining / seg_len
 
 	var left_vec := Vector3.UP.cross(fwd).normalized()
-	var pos := p0.lerp(p1, t) + left_vec * yield_offset
-	if pos.distance_to(focus) < 220.0:
-		var hit_y := _raycast_ground(pos.x, pos.z, pos.y)
-		if hit_y > -50.0:
-			pos.y = hit_y + 0.02
-
-	car.global_position = pos
-	car.look_at(pos + fwd * 5.0, Vector3.UP)
+	var target := p0.lerp(p1, t) + left_vec * yield_offset
+	# Interpolate offset changes at bends instead of jumping across the junction.
+	var pos := cur_pos.move_toward(target, step_dist * 1.15)
+	var yaw := rotate_toward(car.rotation.y, atan2(-fwd.x, -fwd.z), delta * 2.8)
+	var heading := Vector3.FORWARD.rotated(Vector3.UP, yaw)
+	var ground := _raycast_ground(pos.x, pos.z, pos.y)
+	if ground < -50.0 or absf(ground - pos.y) > .85:
+		_recycle(slot)
+		return
+	pos.y = ground + .02
+	if not _can_occupy(slot, pos, heading):
+		# Keep the old edge/station and body together while giving way.
+		slot.edge_idx = previous_edge
+		slot.reverse = previous_rev
+		slot.speed = previous_speed
+		slot.cur_speed = 0.0
+		return
+	slot.wp_idx = wp_idx
+	slot.t = t
+	total_distance_traveled += pos.distance_to(cur_pos)
+	car.global_transform = Transform3D(Basis.looking_at(heading), pos)
 
 	var spin := float(slot["spin"]) - (cur_speed / 0.34) * delta
 	slot["spin"] = spin
@@ -376,11 +402,9 @@ func _transition_next_edge(slot: Dictionary, prev_edge: Dictionary, was_reverse:
 	var next_idx := int(pick["edge"])
 	var next_rev := bool(pick["reverse"])
 	var next_ed: Dictionary = _edges[next_idx]
-	var wpts: PackedVector3Array = next_ed["wpts"]
 	slot["edge_idx"] = next_idx
 	slot["reverse"] = next_rev
-	slot["wp_idx"] = (wpts.size() - 1) if next_rev else 0
-	slot["t"] = 0.0
+
 	slot["speed"] = float(next_ed["speed_mps"])
 	return true
 
@@ -410,7 +434,32 @@ func _segment_point_end(wpts: PackedVector3Array, idx0: int, idx1: int, offset: 
 	return b + Vector3.UP.cross(fwd).normalized() * offset
 
 
+func _recycle(slot: Dictionary) -> void:
+	slot.active = false
+	slot.node.visible = false
+	slot.body.collision_layer = 0
+
+
+func _can_occupy(slot: Dictionary, pos: Vector3, fwd: Vector3) -> bool:
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = slot.box
+	query.transform = Transform3D(Basis.looking_at(fwd), pos + Vector3.UP * (slot.box.size.y * .5 + .1))
+	query.margin = .14
+	query.exclude = [slot.body.get_rid()]
+	query.collision_mask = (GameState.LAYER_WORLD_BUILDINGS | GameState.LAYER_PLAYER
+		| GameState.LAYER_VEHICLES | GameState.LAYER_POLICE)
+	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
 func _is_crowded(pos: Vector3, ignore_node: Node3D) -> bool:
+	if is_instance_valid(GameState.player_node) and GameState.player_node.global_position.distance_to(pos) < 12.0:
+		return true
+	for bay in get_tree().get_nodes_in_group("reserved_bays"):
+		if bay.global_position.distance_to(pos) < 10.0:
+			return true
+	for parked in get_tree().get_nodes_in_group("vehicles"):
+		if parked.global_position.distance_to(pos) < 10.0:
+			return true
 	for slot in _pool:
 		if not bool(slot["active"]):
 			continue
@@ -420,7 +469,7 @@ func _is_crowded(pos: Vector3, ignore_node: Node3D) -> bool:
 	return false
 
 
-func _forward_clearance(pos: Vector3, fwd: Vector3, self_node: Node3D, _slot_idx: int) -> float:
+func _forward_clearance(pos: Vector3, fwd: Vector3, self_node: Node3D) -> float:
 	var best := 999.0
 	for slot in _pool:
 		if not bool(slot["active"]):
@@ -430,18 +479,18 @@ func _forward_clearance(pos: Vector3, fwd: Vector3, self_node: Node3D, _slot_idx
 			continue
 		var to_other := other.global_position - pos
 		var d := to_other.length()
-		if d < 16.0 and d > 0.1 and (to_other / d).dot(fwd) > 0.65:
+		if absf(to_other.y) < 2.5 and to_other.dot(fwd) > 0 and absf(to_other.dot(Vector3.UP.cross(fwd))) < 2.35:
 			best = minf(best, d)
-	if GameState.is_in_vehicle and is_instance_valid(GameState.current_vehicle):
-		var to_p := GameState.current_vehicle.global_position - pos
-		var dp := to_p.length()
-		if dp < 16.0 and dp > 0.1 and (to_p / dp).dot(fwd) > 0.65:
-			best = minf(best, dp)
-	elif is_instance_valid(GameState.player_node):
+	for parked in get_tree().get_nodes_in_group("vehicles"):
+		var gap: Vector3 = parked.global_position - pos
+		if absf(gap.y) < 2.5 and gap.dot(fwd) > 0 and absf(gap.dot(Vector3.UP.cross(fwd))) < 2.35:
+			best = minf(best, gap.length())
+	# A driven vehicle is already in the vehicles group. Only brake for a
+	# pedestrian in the lane, not someone approaching the taxi on the footway.
+	if not GameState.is_in_vehicle and is_instance_valid(GameState.player_node):
 		var to_pl := GameState.player_node.global_position - pos
-		var dpl := to_pl.length()
-		if dpl < 12.0 and dpl > 0.1 and (to_pl / dpl).dot(fwd) > 0.60:
-			best = minf(best, dpl)
+		if absf(to_pl.y) < 2.5 and to_pl.dot(fwd) > 0 and absf(to_pl.dot(Vector3.UP.cross(fwd))) < 1.7:
+			best = minf(best, to_pl.length())
 	for tr in get_tree().get_nodes_in_group("hk_trams"):
 		var tr_node := tr as Node3D
 		if tr_node != null:
@@ -466,14 +515,14 @@ func _raycast_ground(x: float, z: float, hint_y: float) -> float:
 	if space == null:
 		return -999.0
 	var query := PhysicsRayQueryParameters3D.create(
-		Vector3(x, hint_y + 18.0, z),
-		Vector3(x, hint_y - 25.0, z),
+		Vector3(x, hint_y + 1.0, z),
+		Vector3(x, hint_y - 1.0, z),
 		GameState.LAYER_WORLD_TERRAIN
 	)
 	query.collide_with_areas = false
 	query.collide_with_bodies = true
 	var hit := space.intersect_ray(query)
-	return float(hit["position"].y) if not hit.is_empty() else -999.0
+	return float(hit.position.y) if not hit.is_empty() and hit.collider.name == &"Roads_Collision" else -999.0
 
 
 func _get_focus_position() -> Vector3:

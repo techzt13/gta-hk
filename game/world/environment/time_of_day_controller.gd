@@ -126,7 +126,9 @@ func _ensure_materials_loaded() -> void:
 		_lod2_mats["highrise"] = _make_lod2_pbr("res://assets/textures/hk_mosaic_albedo.png", Color(0.76, 0.75, 0.72), 0.72, 0.05)
 		_lod2_mats["podium"] = _make_lod2_pbr("res://assets/textures/hk_plaza_albedo.png", Color(0.74, 0.70, 0.66), 0.78, 0.04)
 		_lod2_mats["lowrise"] = _make_lod2_pbr("res://assets/textures/hk_mosaic_albedo.png", Color(0.82, 0.74, 0.64), 0.82, 0.02)
-		_lod2_mats["terrain"] = _make_lod2_pbr("res://assets/textures/hk_jungle_albedo.png", Color(0.78, 0.82, 0.74), 0.90, 0.0)
+		_lod2_mats["terrain"] = _make_lod2_pbr("res://assets/textures/polyhaven/forest_albedo.jpg", Color(0.75, 0.9, 0.64), 0.90, 0.0)
+		_lod2_mats["terrain"].uv1_world_triplanar = true
+		_lod2_mats["terrain"].uv1_scale = Vector3.ONE * 0.09
 	if _hdri_textures.is_empty():
 		for phase_k in HDRI_BY_PHASE.keys():
 			var tex := load(str(HDRI_BY_PHASE[phase_k])) as Texture2D
@@ -251,6 +253,9 @@ func apply_lookdev_materials(root: Node, is_lod2_hint: bool = false) -> int:
 	var upgraded := 0
 	if root is MeshInstance3D:
 		var mi := root as MeshInstance3D
+		if mi.name == "Terrain":
+			# Prebuilt levels share an exact rim; do not simplify that edge again.
+			mi.lod_bias = 128.0
 		if mi.mesh != null:
 			for idx in range(mi.mesh.get_surface_count()):
 				var mat := mi.get_active_material(idx)

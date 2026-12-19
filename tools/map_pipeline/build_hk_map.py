@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
+from tempfile import TemporaryDirectory
 import sys
 import time
 from pathlib import Path
@@ -17,10 +19,13 @@ if str(PIPELINE_DIR) not in sys.path:
 from config import CHUNK_SIZE_M, ORIGIN_LAT, ORIGIN_LON, REGION_BBOXES
 from dem import TerrariumDEM
 from fetch_csdi import fetch_csdi_buildings
+from fetch_open3dhk import fetch_open3dhk
 from fetch_osm import fetch_osm_network
+from frontages import bake_supports
 from mesh_builder import build_all_chunks, prepare_polylines, prepare_roads
 from projection import HKProjection
-from traffic_graph import build_traffic_graph, save_traffic_graph
+from profiles import fit_streets
+from traffic_graph import audit_grades, build_traffic_graph, save_traffic_graph
 
 
 def parse_args() -> argparse.Namespace:
@@ -53,6 +58,8 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Skip HK Lands Dept CSDI WFS and use OSM buildings only",
     )
+    parser.add_argument('--open3dhk-index', type=Path, help='Authorized per-building model placement JSON')
+    parser.add_argument('--dry-run', action='store_true', help='Print projected chunk range and region cache without downloading')
     return parser.parse_args()
 
 
@@ -67,16 +74,41 @@ def main() -> int:
     else:
         bbox = REGION_BBOXES[args.region]
 
-    out_dir: Path = args.output_dir.resolve()
-    chunks_dir = out_dir / "chunks"
-    cache_dir: Path = args.cache_dir.resolve()
-
-    # Clear stale chunk GLBs when rebuilding a region cleanly
-    if chunks_dir.exists():
-        for old_glb in chunks_dir.glob("chunk_*.glb"):
-            old_glb.unlink()
-
+    south, west, north, east = bbox
+    if not (-90 < south < north < 90 and -180 < west < east < 180):
+        raise SystemExit('Invalid bounding box')
     proj = HKProjection(ORIGIN_LAT, ORIGIN_LON)
+    cache_dir = args.cache_dir.resolve()
+    # WFS filenames use row/column within a query. Preserve the existing Central
+    # cache but never reuse those pages for island or a custom bounding box.
+    if bbox != REGION_BBOXES['central']:
+        cache_dir = cache_dir / 'regions' / '_'.join(format(v, '.6f') for v in bbox)
+    if args.dry_run:
+        sw = proj.chunk_index(*proj.wgs84_to_local(south, west))
+        ne = proj.chunk_index(*proj.wgs84_to_local(north, east))
+        print(f'bbox={bbox} chunks={sw}..{ne} cache={cache_dir}')
+        return 0
+    destination = args.output_dir.resolve()
+    destination.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=destination, prefix='.map-build-') as tmp:
+        stage = Path(tmp)
+        build(args, bbox, proj, cache_dir, stage, t0)
+        dest_chunks = destination / 'chunks'
+        dest_chunks.mkdir(exist_ok=True)
+        stale = set(dest_chunks.glob('chunk_*.glb'))
+        for mesh in (stage / 'chunks').glob('chunk_*.glb'):
+            target = dest_chunks / mesh.name
+            stale.discard(target)
+            mesh.replace(target)
+        for name in ('traffic_graph.json', 'chunk_manifest.json', 'street_supports.json'):
+            (stage / name).replace(destination / name)
+        for old in stale:
+            old.unlink()
+    return 0
+
+
+def build(args, bbox, proj, cache_dir: Path, out_dir: Path, t0: float) -> None:
+    chunks_dir = out_dir / 'chunks'
     print(f"[1/5] Loading Terrarium DEM z13 for bbox={bbox}...")
     dem = TerrariumDEM(bbox=bbox, cache_dir=cache_dir, zoom=13)
 
@@ -90,14 +122,34 @@ def main() -> int:
     )
     print(f"      Parsed {len(buildings)} building footprints")
 
+    # Hero meshes already supply these surveyed towers and their colliders.
+    # Match by name AND location; leave other nearby buildings and podia alone.
+    landmarks = PIPELINE_DIR.parents[1] / 'game/assets/landmarks/landmarks_manifest.json'
+    heroes = json.loads(landmarks.read_text())['landmarks']
+    names = {lm['name'].casefold(): lm for lm in heroes}
+    names['two international finance centre'] = names['two ifc']
+
+    def has_hero(b):
+        lm = names.get(b.name.casefold())
+        if not lm:
+            return False
+        x, _, z = lm['local_pos']
+        p = b.polygon_xz.centroid
+        return math.hypot(p.x - x, p.y + z) <= lm['clear_radius_m']
+
+    buildings = [b for b in buildings if not has_hero(b)]
+    models = fetch_open3dhk(args.open3dhk_index, buildings, proj, cache_dir)
+    print(f'      Matched {len(models)} textured Open3Dhk buildings; using surveyed envelopes elsewhere')
     print("[4/5] Building traffic_graph.json...")
-    graph = build_traffic_graph(roads=roads, dem=dem, proj=proj)
+    heights = fit_streets(roads, dem, proj)
+    graph = build_traffic_graph(roads, heights)
+    audit_grades(graph)
     save_traffic_graph(graph, out_dir / "traffic_graph.json")
     print(f"      Exported {len(graph['nodes'])} nodes, {len(graph['edges'])} edges")
 
     print("[5/5] Generating chunked LOD0/LOD1/LOD2 .glb meshes...")
-    prep_roads = prepare_roads(roads, dem, proj)
-    prep_trams = prepare_polylines(trams, dem, proj, y_offset=0.22)
+    prep_roads = prepare_roads(roads, heights)
+    prep_trams = prepare_polylines(trams, dem, proj, y_offset=0.19)
     prep_coast = prepare_polylines(coastlines, dem, proj, clamp_water_edge=True)
 
     manifest_chunks = build_all_chunks(
@@ -109,8 +161,12 @@ def main() -> int:
         coastlines=prep_coast,
         buildings=buildings,
         chunks_dir=chunks_dir,
+        models=models,
     )
 
+    if not manifest_chunks:
+        raise RuntimeError("No active chunks; refusing to replace the existing world")
+    bake_supports(out_dir, graph)
     manifest = {
         "origin_lat": ORIGIN_LAT,
         "origin_lon": ORIGIN_LON,
@@ -129,7 +185,6 @@ def main() -> int:
         f"Done in {elapsed:.1f}s: {len(manifest_chunks)} active chunks "
         f"({len(manifest_chunks) * 3} GLBs, {total_bytes / (1024 * 1024):.2f} MB)"
     )
-    return 0
 
 
 if __name__ == "__main__":

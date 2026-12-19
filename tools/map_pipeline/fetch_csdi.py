@@ -228,6 +228,7 @@ def fetch_csdi_buildings(
     if parsed_candidates:
         cx_arr = np.array([p[1].centroid.x for p in parsed_candidates], dtype=np.float64)
         cz_arr = np.array([-p[1].centroid.y for p in parsed_candidates], dtype=np.float64)
+        dem.fit_urban_ground(cx_arr, cz_arr, [p[2].get("BaseHeight") for p in parsed_candidates], proj)
         ground_ys = dem.sample_local(cx_arr, cz_arr, proj)
 
         for idx, (bid, poly, props) in enumerate(parsed_candidates):

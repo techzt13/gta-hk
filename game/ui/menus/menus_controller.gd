@@ -2,7 +2,9 @@ extends CanvasLayer
 class_name MenusController
 ## Title Screen, Pause Menu (Esc), Graphics Quality Presets, and Photo-Mode Time/Weather controls.
 
-const PRESETS := ["High", "Medium", "Low"]
+const PRESETS := ["Low", "Medium", "High"]
+const MEDIUM_REFLECTION_STEPS := 48
+const HIGH_REFLECTION_STEPS := 96
 
 @onready var title_panel: PanelContainer = $TitleScreen
 @onready var play_button: Button = $TitleScreen/Margin/VBox/PlayButton
@@ -138,25 +140,15 @@ func apply_graphics_preset(preset: String) -> void:
 	if world_env != null and world_env.environment != null:
 		var env := world_env.environment
 		env.tonemap_mode = Environment.TONE_MAPPER_AGX
-		match preset:
-			"Low":
-				env.ssr_enabled = false
-				env.ssao_enabled = false
-				env.sdfgi_enabled = false
-				env.volumetric_fog_enabled = false
-				env.glow_enabled = true
-			"Medium":
-				env.ssr_enabled = true
-				env.ssao_enabled = true
-				env.sdfgi_enabled = false
-				env.volumetric_fog_enabled = false
-				env.glow_enabled = true
-			"High":
-				env.ssr_enabled = true
-				env.ssao_enabled = true
-				env.sdfgi_enabled = true
-				env.volumetric_fog_enabled = true
-				env.glow_enabled = true
+		# Stay on the existing Forward+ passes: changing GI/fog pipelines during
+		# a menu switch stalls rendering on Metal, even when gameplay is paused.
+		env.sdfgi_enabled = false
+		env.volumetric_fog_enabled = false
+		env.glow_enabled = true
+		env.ssr_enabled = preset != "Low"
+		env.ssao_enabled = preset != "Low"
+		env.ssr_max_steps = HIGH_REFLECTION_STEPS if preset == "High" else MEDIUM_REFLECTION_STEPS
+		env.ssao_detail = 0.8 if preset == "High" else 0.5
 	_refresh_graphics_labels()
 
 
@@ -167,6 +159,8 @@ func quit_game() -> void:
 
 func _refresh_graphics_labels() -> void:
 	title_graphics_button.text = "Graphics Preset: %s" % current_preset
+	gfx_high_btn.tooltip_text = "Longer screen-space reflections and finer contact shading. No SDFGI or volumetric fog."
+	title_graphics_button.tooltip_text = gfx_high_btn.tooltip_text if current_preset == "High" else "Cycle graphics quality"
 
 
 func _apply_photo_preset(mode: String) -> void:
@@ -216,11 +210,19 @@ func _run_t011_verification() -> void:
 	assert(current_preset == "Medium" and we.environment.ssr_enabled and not we.environment.sdfgi_enabled, "Default Medium preset mismatch")
 	apply_graphics_preset("Low")
 	assert(not we.environment.ssr_enabled and not we.environment.sdfgi_enabled, "Low preset mismatch")
-	apply_graphics_preset("Medium")
+	cycle_graphics_preset()
+	assert(current_preset == "Medium")
 	assert(we.environment.ssr_enabled and not we.environment.sdfgi_enabled, "Medium preset mismatch")
-	apply_graphics_preset("High")
-	assert(we.environment.ssr_enabled and we.environment.sdfgi_enabled, "High preset mismatch")
-	apply_graphics_preset("Medium")
+	cycle_graphics_preset()
+	assert(current_preset == "High")
+	assert(we.environment.ssr_enabled and we.environment.ssao_enabled
+		and we.environment.ssr_max_steps > MEDIUM_REFLECTION_STEPS
+		and not we.environment.sdfgi_enabled and not we.environment.volumetric_fog_enabled, "High preset mismatch")
+	cycle_graphics_preset()
+	assert(current_preset == "Low")
+	cycle_graphics_preset()
+	assert(current_preset == "Medium")
+	assert(we.environment.ssr_max_steps == MEDIUM_REFLECTION_STEPS and is_equal_approx(we.environment.ssao_detail, 0.5), "Medium settings not restored")
 
 	start_new_game()
 	assert(in_game and not title_panel.visible, "Play did not enter gameplay")

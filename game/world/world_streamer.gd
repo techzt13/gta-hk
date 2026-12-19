@@ -25,6 +25,8 @@ var _verify_printed: bool = false
 
 func _ready() -> void:
 	_load_manifest()
+	if OS.get_cmdline_user_args().has("--verify-t020"):
+		_verify_t020.call_deferred()
 	force_update_streaming()
 
 
@@ -269,7 +271,7 @@ func _attach_lod0_colliders(root_node: Node) -> int:
 	for child in root_node.get_children():
 		if child is MeshInstance3D:
 			var mi := child as MeshInstance3D
-			if mi.mesh != null:
+			if mi.mesh != null and mi.name != &"Buildings_Markings":
 				var layer := _collision_layer_for_node_name(mi.name)
 				var body := StaticBody3D.new()
 				body.name = "%s_Collision" % mi.name
@@ -288,3 +290,69 @@ func _collision_layer_for_node_name(node_name: String) -> int:
 	if node_name.begins_with("Buildings"):
 		return GameState.LAYER_WORLD_BUILDINGS
 	return GameState.LAYER_WORLD_TERRAIN
+
+
+func _verify_t020() -> void:
+	# Load the same imported resources in the editor and exported PCK. Never rely
+	# on assertions (stripped in release) or raw GLB files on the host filesystem.
+	var samples := {"chunk_0_0": "Central", "chunk_1_0": "Admiralty", "chunk_3_0": "Wan Chai"}
+	var total := 0
+	for cid in samples:
+		var entry: Dictionary = _chunks_by_id.get(cid, {})
+		var path := str(entry.get("lods", {}).get("0", ""))
+		if chunk_size_m != 500.0 or entry.get("district") != samples[cid] or not ResourceLoader.exists(path, "PackedScene"):
+			push_error("T020: invalid district or missing LOD0: " + str(cid))
+			get_tree().quit(1)
+			return
+		var packed := load(path) as PackedScene
+		var root := packed.instantiate() if packed != null else null
+		var triangles := _check_city_meshes(root) if root != null else 0
+		if root != null:
+			root.free()
+		if triangles == 0:
+			push_error("T020: invalid building geometry in " + path)
+			get_tree().quit(1)
+			return
+		total += triangles
+	print("T020_REAL_HK_RELEASE_OK districts=3 lod0=3 building_triangles=", total)
+	get_tree().quit(0)
+
+
+func _check_city_meshes(root: Node) -> int:
+	var triangles := 0
+	var soffits := 0
+	var terraces := {}
+	var batches := {}
+	for node in root.find_children("Buildings_*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.mesh == null or mi.mesh.get_surface_count() == 0:
+			return 0
+		batches[str(mi.name)] = true
+		for surface in mi.mesh.get_surface_count():
+			if mi.mesh.surface_get_material(surface) == null:
+				return 0
+			var arrays := mi.mesh.surface_get_arrays(surface)
+			if arrays[Mesh.ARRAY_NORMAL] == null or arrays[Mesh.ARRAY_TEX_UV] == null or arrays[Mesh.ARRAY_INDEX] == null:
+				return 0
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+			var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+			var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			if vertices.is_empty() or vertices.size() != normals.size() or vertices.size() != uv.size():
+				return 0
+			if indices.is_empty() or indices.size() % 3 != 0:
+				return 0
+			for index in indices:
+				if index < 0 or index >= vertices.size():
+					return 0
+			for i in vertices.size():
+				if not vertices[i].is_finite() or not normals[i].is_finite() or not uv[i].is_finite():
+					return 0
+				if mi.name == &"Buildings_Arcade" and normals[i].y < -0.95:
+					soffits += 1
+				if mi.name == &"Buildings_GlassTower" and normals[i].y > 0.95:
+					terraces[roundi(vertices[i].y)] = true
+			triangles += int(indices.size() / 3.0)
+	if soffits < 3 or terraces.size() < 3 or not batches.has_all(["Buildings_Podium", "Buildings_Plant", "Buildings_Markings"]):
+		return 0
+	return triangles

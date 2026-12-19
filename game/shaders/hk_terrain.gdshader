@@ -85,35 +85,45 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 abs_n = abs(v_world_normal);
+	vec3 terrain_normal = normalize(v_world_normal);
+	vec3 abs_n = abs(terrain_normal);
 	vec3 tri_w = pow(abs_n, vec3(4.0));
 	tri_w /= max(tri_w.x + tri_w.y + tri_w.z, 0.0001);
 
-	vec3 plaza_alb;
-	vec3 plaza_noff;
-	float plaza_rough;
-	triplanar_sample(plaza_albedo_tex, plaza_normal_tex, plaza_roughness_tex, v_world_pos, tri_w, tex_scale_urban, plaza_alb, plaza_noff, plaza_rough);
-
+	// Above the shore and plaza bands only the forest and rock layers contribute.
+	// Default unused samples to the forest layer to keep the blends well-defined.
 	vec3 jungle_alb;
 	vec3 jungle_noff;
 	float jungle_rough;
-	triplanar_sample(jungle_albedo_tex, jungle_normal_tex, jungle_roughness_tex, v_world_pos, tri_w, tex_scale_jungle, jungle_alb, jungle_noff, jungle_rough);
+	// Break up repeating forest tiles with a continuous, low-frequency offset.
+	vec3 forest_pos = v_world_pos;
+	forest_pos.xz += 5.0 * vec2(value_noise(v_world_pos.xz * 0.037), value_noise(v_world_pos.zx * 0.041 + 17.0));
+	triplanar_sample(jungle_albedo_tex, jungle_normal_tex, jungle_roughness_tex, forest_pos, tri_w, tex_scale_jungle, jungle_alb, jungle_noff, jungle_rough);
 
+	vec3 plaza_alb = jungle_alb;
+	vec3 plaza_noff = jungle_noff;
+	float plaza_rough = jungle_rough;
+	vec3 shore_alb = jungle_alb;
+	vec3 shore_noff = jungle_noff;
+	float shore_rough = jungle_rough;
+	if (v_world_pos.y < urban_elevation_m + 2.0) {
+		triplanar_sample(plaza_albedo_tex, plaza_normal_tex, plaza_roughness_tex, v_world_pos, tri_w, tex_scale_urban, plaza_alb, plaza_noff, plaza_rough);
+	}
+	if (v_world_pos.y < 3.0) {
+		triplanar_sample(seawall_albedo_tex, seawall_normal_tex, seawall_roughness_tex, v_world_pos, tri_w, tex_scale_cliff, shore_alb, shore_noff, shore_rough);
+	}
 	vec3 cliff_alb;
 	vec3 cliff_noff;
 	float cliff_rough;
 	triplanar_sample(cliff_albedo_tex, cliff_normal_tex, cliff_roughness_tex, v_world_pos, tri_w, tex_scale_cliff, cliff_alb, cliff_noff, cliff_rough);
 
-	vec3 shore_alb;
-	vec3 shore_noff;
-	float shore_rough;
-	triplanar_sample(seawall_albedo_tex, seawall_normal_tex, seawall_roughness_tex, v_world_pos, tri_w, tex_scale_cliff, shore_alb, shore_noff, shore_rough);
-
 	// Macro hillside canopy mottling & subtropical HK emerald grade on Poly Haven forest_ground_04
 	float macro = value_noise(v_world_pos.xz * 0.015) * 0.65 + value_noise(v_world_pos.xz * 0.06) * 0.35;
-	jungle_alb *= mix(vec3(0.42, 0.68, 0.30), vec3(0.66, 0.90, 0.44), macro);
+	jungle_alb *= mix(vec3(0.28, 0.55, 0.25), vec3(0.55, 1.03, 0.49), macro);
+	// Keep exposed ground between the sidewalk and podium neutral, even at dusk.
+	plaza_alb = mix(vec3(dot(plaza_alb, vec3(0.299, 0.587, 0.114))), plaza_alb, 0.18);
 
-	float slope = 1.0 - clamp(v_world_normal.y, 0.0, 1.0);
+	float slope = 1.0 - clamp(terrain_normal.y, 0.0, 1.0);
 	float urban_mask = (1.0 - smoothstep(urban_elevation_m - 6.0, urban_elevation_m + 2.0, v_world_pos.y))
 		* (1.0 - smoothstep(0.14, 0.30, slope));
 	float cliff_mask = smoothstep(0.24, 0.46, slope);
@@ -137,7 +147,7 @@ void fragment() {
 	base_rough = mix(base_rough, 0.06, puddle * 0.85);
 	base_rough = mix(base_rough, max(base_rough * 0.55, 0.18), wetness * (1.0 - puddle));
 
-	vec3 world_n = normalize(v_world_normal + base_noff * normal_strength * (1.0 - puddle * 0.8));
+	vec3 world_n = normalize(terrain_normal + base_noff * normal_strength * (1.0 - puddle * 0.8));
 	NORMAL = normalize((VIEW_MATRIX * vec4(world_n, 0.0)).xyz);
 
 	ALBEDO = base_alb * mix(1.0, 0.85, night_factor);

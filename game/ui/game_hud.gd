@@ -9,9 +9,13 @@ class_name GameHUD
 @onready var district_label: Label = $DistrictBanner/DistrictLabel
 @onready var heist_label: Label = $HeistBanner/HeistLabel
 @onready var vehicle_panel: PanelContainer = $BottomRightPanel
-@onready var speed_label: Label = $BottomRightPanel/Margin/VBox/SpeedLabel
-@onready var drift_status_label: Label = $BottomRightPanel/Margin/VBox/DriftStatusLabel
-@onready var nitro_bar: ProgressBar = $BottomRightPanel/Margin/VBox/NitroBar
+@onready var vehicle_name_label: Label = %VehicleName
+@onready var speed_label: Label = %SpeedLabel
+@onready var nitro_bar: ProgressBar = %NitroBar
+@onready var nitro_percent: Label = %NitroPercent
+@onready var boost_indicator: Label = %Boost
+@onready var drift_indicator: Label = %Drift
+@onready var siren_indicator: Label = %Siren
 @onready var gadget_panel: PanelContainer = $GadgetPanel
 @onready var gadget_label: Label = $GadgetPanel/Margin/GadgetLabel
 @onready var prompt_label: Label = $PromptLabel
@@ -26,28 +30,39 @@ func _ready() -> void:
 	EventBus.weather_changed.connect(_on_weather_changed)
 	EventBus.heist_started.connect(_on_heist_started)
 	EventBus.heist_completed.connect(_on_heist_completed)
-	EventBus.player_entered_vehicle.connect(_on_player_entered_vehicle)
-	EventBus.player_exited_vehicle.connect(_on_player_exited_vehicle)
+	EventBus.player_entered_vehicle.connect(_refresh_dashboard)
+	EventBus.player_exited_vehicle.connect(_refresh_dashboard)
 
 	_on_wanted_level_changed(GameState.wanted_stars, GameState.wanted_cooldown_progress)
 	_on_cash_changed(GameState.banked_cash, GameState.unbanked_cash)
 	_on_district_entered(GameState.current_district)
 	_on_time_of_day_changed(GameState.time_of_day_hour, GameState.time_phase)
 	_on_weather_changed(GameState.rain_intensity, GameState.road_wetness)
-	_refresh_vehicle_visibility()
+	_refresh_dashboard()
 
 
 func _process(_delta: float) -> void:
-	var p := GameState.player_node as PlayerController
+	_refresh_dashboard()
+
+
+func _refresh_dashboard(_changed_vehicle: Node3D = null) -> void:
+	var vehicle: DriftVehicleController
 	if GameState.is_in_vehicle and is_instance_valid(GameState.current_vehicle):
-		var v := GameState.current_vehicle as DriftVehicleController
-		if v != null:
-			speed_label.text = "%03d KM/H  •  %s" % [int(round(v.get_speed_kph())), v.display_name]
-			drift_status_label.text = "BOOST!" if v.is_boosting else ("DRIFTING" if v.is_drifting else ("SIREN ON" if v.siren_active else "CRUISE"))
-			nitro_bar.value = v.nitro_charge * 100.0
+		vehicle = GameState.current_vehicle as DriftVehicleController
+	vehicle_panel.visible = vehicle != null
+	gadget_panel.visible = vehicle == null
+	if vehicle != null:
+		vehicle_name_label.text = vehicle.display_name
+		speed_label.text = "%03d" % roundi(vehicle.get_speed_kph())
+		nitro_bar.value = clampf(vehicle.nitro_charge, 0.0, 1.0) * 100.0
+		nitro_percent.text = "%d%%" % roundi(nitro_bar.value)
+		_set_indicator(boost_indicator, vehicle.is_boosting, Color("55f1df"))
+		_set_indicator(drift_indicator, vehicle.is_drifting, Color("ffbe62"))
+		_set_indicator(siren_indicator, vehicle.siren_active, Color("ff728d"))
 		prompt_label.text = "[F] Exit Vehicle"
 		prompt_label.visible = true
 	else:
+		var p := GameState.player_node as PlayerController
 		if p != null:
 			gadget_label.text = "GADGET [Q / 1-3]: %s" % p.active_gadget_name()
 			prompt_label.text = p.nearby_vehicle_prompt
@@ -95,15 +110,6 @@ func _on_heist_completed(heist_id: String, reward: int) -> void:
 	heist_label.get_parent().visible = true
 
 
-func _on_player_entered_vehicle(_vehicle: Node3D) -> void:
-	_refresh_vehicle_visibility()
-
-
-func _on_player_exited_vehicle(_vehicle: Node3D) -> void:
-	_refresh_vehicle_visibility()
-
-
-func _refresh_vehicle_visibility() -> void:
-	var driving := GameState.is_in_vehicle and is_instance_valid(GameState.current_vehicle)
-	vehicle_panel.visible = driving
-	gadget_panel.visible = not driving
+func _set_indicator(label: Label, active: bool, accent: Color) -> void:
+	label.text = ("● " if active else "○ ") + String(label.name).to_upper()
+	label.self_modulate = accent if active else Color("99aabb")

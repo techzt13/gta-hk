@@ -4,47 +4,70 @@ Ready-to-paste prompts for **Zack's Antigravity** (`/Users/zacktudor/gta-hk`) an
 
 ---
 
-## Wave 4 — Real Assets, Tripo Web Pro & City Upgrade (`T019`–`T020`)
+## T030 — Source changes ready, exact locations still unverified
 
-> **Recommended Execution Order (Antigravity):**
-> 1. Download your Tripo Studio Web Pro `.glb` models into `/Users/zacktudor/gta-hk/incoming_tripo/` (see [incoming_tripo/README.md](incoming_tripo/README.md) for exact filenames & prompts).
-> 2. Run **`T019`** below — normalizes your Tripo `.glb`s in Blender, wires wheels/lights/HK right-hand seats/rigging into Godot, and rebuilds `GTA_HK.app`.
-> 3. Run **`T020`** last — upgrades Central/Wan Chai buildings using official Hong Kong Lands Dept 3D Visualisation Map (`Open3Dhk`) textured meshes / multi-tier tower geometry and builds the final `.dmg`.
+[Sign, hill and pause-menu results](docs/research/T030-signs-terrain.md). No new packaged build. Quit the old game and run `cd ~/gta-hk && godot --path game`. Revisit the sign and hillside, press Esc twice and check the resumed view. If anything remains, capture a short route from the starting taxi or a screenshot with the minimap visible. Record any stretched brown ground separately. Do not restart the whole task.
 
-### `T019` — Import & Rig Tripo Studio Web Pro Models (`incoming_tripo/`) *(Zero Extra API Spend)*
+T029 complete in source: Low → Medium → High → Low; default Medium. Arrows and WASD share movement and driving actions. Restart from source to test.
+
+## Central playtest — source only (T027 and T028 implemented)
+
+Run `cd ~/gta-hk && godot --path game`. The Wave 5 package predates the repairs. Check the sidewalk start, taxi access and street ahead; drive two intersections and inspect for wall/ground texture stretching, misplaced trees/rails or floating markers. Keep the M1 comparison build unchanged.
+
+[Road report](.collab/tasks/T027-central-roads.md) · [Arrival report](.collab/tasks/T028-central-arrival.md). Original radius rechecked: 0/152 measured road segments over 20% grade. Local T007 and T012 passed. Visual review remains open.
+
+## Wave 6 — M1 loss of control and lag
+
+The collaborator reports autonomous walking, no control and severe lag in Wave 5 on M1. Zack reports little or no lag on M3. Do not assume a common cause or change defaults for all Macs.
+
+**December 19 priorities:** Before new feature work, review the uncommitted changes and prepare a Git checkpoint. Keep raw Tripo inputs, caches, local state and packaged builds excluded. Treat T025 as a candidate, not a verified release. Do not replace the M1 build before the December 20 playtest.
+
+**Optional M3 check tonight:** Quit the older app. Run `cd ~/gta-hk && godot --path game` to test the current source. Use the same controls checklist as below. Record any failures separately from M1 results. T025 and T026 remain open until M1 feedback.
+
+### T025 — Antigravity: awaiting packaged M1 verification
+
+[Candidate input fixes](.collab/tasks/T025-input-control.md) tested on M3. Local source T018 and T019 passed. Sustained loss of control remains unconfirmed. Do not restart the implementation or change M3 graphics defaults.
+
+### T026 — M1 build complete; awaiting player feedback
+
+[Codex’s M1 report](docs/research/T026-m1-performance.md): five packaged checks passed and the T025 candidate launched. Use the December 19 14:45 build, not Wave 5. No rebuild or repeat profiling needed.
+
 ```text
-Follow AGENTS.md, docs/INTERFACES.md, incoming_tripo/README.md, and .collab/tasks/T019-tripo3d-hero-vehicles-and-character.md.
-Check `python3 tools/collab/collab.py inbox` and `locks`, lock T019 (`python3 tools/collab/collab.py lock --task T019 --paths tools/blender_assets/tripo_postprocess.py game/assets/vehicles game/assets/characters game/entities/player game/entities/vehicles`), and mark `.collab/tasks/T019-tripo3d-hero-vehicles-and-character.md` `in_progress` / `antigravity`.
+Use the T025 build already launched on the M1. If closed, reopen it with:
+open /Users/harvir/GTA-HK-T025.5aK1sLyM/builds/GTA_HK.app
 
-Do NOT call any Tripo MCP API tools — all 5 Tripo Studio Web Pro `.glb` models are already staged in `incoming_tripo/` (`HK_Urban_Taxi.glb` 178M, `Green_Minibus.glb` 164M, `JDM_Street_Tuner.glb` 178M, `HK_Police_Cruiser.glb` 179M, `hk_protagonist.glb` 8.3M):
-1. Write `tools/blender_assets/tripo_postprocess.py` (headless Blender Python) to process all 5 `.glb` files from `incoming_tripo/` into `game/assets/vehicles/` and `game/assets/characters/`:
-   - Normalize scale and orientation to `docs/INTERFACES.md`: `1.0 = 1m`, `-Z` forward (auto-detect front/longest horizontal car axis aligned along `-Z`), `+Y` up, bottom-center pivot `Y = 0.0`, scaled to real HK sizes (`HK_Urban_Taxi` 4.6m, `Green_Minibus` 6.8m, `JDM_Street_Tuner` 4.5m, `HK_Police_Cruiser` 4.7m, `hk_protagonist` 1.78m height).
-   - Preserve Tripo PBR textures/materials cleanly, decimate meshes safely down to `<= 30,000` triangles per vehicle (`<= 25,000` for protagonist) preserving UVs, downscale embedded textures to max `2048x2048` albedo / `1024x1024` normal & ORM, and export glTF with `export_image_format='JPEG'` (`export_image_quality=85`) so every game-ready `.glb` in `game/assets/` is `< 15 MB`.
-   - For vehicles: attach `Chassis`, `Wheel_FL/FR/RL/RR`, `Headlight_L/R`, `Taillight_L/R`, and right-hand-drive `DriverSeat` anchors so `DriftVehicleController` works seamlessly.
-   - For `hk_protagonist.glb`: preserve Tripo's `Skeleton3D` / armature if rigged and update `game/entities/player/player.tscn` + `player_controller.gd` so both rigged animations/bones and graceful fallback work cleanly.
-2. Run `blender --background --python tools/blender_assets/tripo_postprocess.py`, confirm every output `.glb` is `< 15 MB`, re-import in Godot (`godot --headless --path game --import --quit`), verify `--verify-t019` (`T019_TRIPO_ASSETS_OK`) + `--verify-t007`, and rebuild `builds/GTA_HK.app` + `builds/GTA_HK_macOS.dmg` via `./tools/build_mac.sh`.
+Ask the player to click Play, stay hands-off for 30 seconds, tap and release WASD, then pause while walking, release W and resume. Hold W, Cmd-Tab away, release W, and return. Check that walking stops and fresh keys respond. Try the same short route on Medium and Low and note any stalls.
 
-Mark T019 `done`, unlock, and announce.
+Record actual manual results in docs/research/T026-m1-performance.md, distinguishing untested steps from passes. Follow AGENTS.md for locks, task status and announcement. Release the lock while waiting for feedback. No shared game edits or Git operations.
 ```
-
-### `T020` — Official Hong Kong Textured 3D City Upgrade (`Open3Dhk`) & Final Release
-```text
-Follow AGENTS.md, docs/INTERFACES.md, and .collab/tasks/T020-real-hk-3d-city-and-release.md.
-Check `python3 tools/collab/collab.py inbox` and `locks`, lock T020 (`python3 tools/collab/collab.py lock --task T020 --paths tools/map_pipeline game/world/chunks game/assets/landmarks`), and mark `.collab/tasks/T020-real-hk-3d-city-and-release.md` `in_progress` / `antigravity`.
-
-Upgrade Central & Wan Chai city buildings from simple extruded footprints to real Hong Kong architectural detail:
-1. Build `tools/map_pipeline/fetch_open3dhk.py` to fetch and convert official Hong Kong Lands Department 3D Visualisation Map / Open3Dhk textured 3D tiles (`portal.csdi.gov.hk` / `data.gov.hk` Cesium 3D Tiles or glTF/OBJ tiles) for the Central–Admiralty–Wan Chai core into our `500m × 500m` `LOD0` chunks. Where any tile isn't directly downloadable over open HTTP, upgrade `mesh_builder.py` building geometry with stepped tower setbacks, podium overhangs, rooftop penthouses/cooling towers/helipads, and recessed ground-floor arcades.
-2. Ensure `--region island` remains cleanly supported in `build_hk_map.py`.
-3. Run the full verification suite (`--verify-t007`, `--verify-t018`, `--verify-t019`, `--verify-t020` -> `T020_REAL_HK_RELEASE_OK`) and rebuild `builds/GTA_HK.app` + `builds/GTA_HK_macOS.dmg` via `./tools/build_mac.sh`.
-
-Mark T020 `done`, unlock, and announce.
-```
-
----
 
 ## Completed Milestones `[DONE]`
 
-### Wave 4 Progress (`T018`) `[DONE]`
+### Wave 5 — Controls and graphics (`T022`–`T024`) `[DONE]`
+- [x] **T022** — Camera sensitivity and character rotation.
+- [x] **T023** — Steering response and spin recovery.
+- [x] **T024** — High graphics preset freeze mitigation.
+
+December 19, 14:09: Mac app and DMG built. Packaged checks T007, T011, T018, T019 and T020 passed; app signature and DMG checksum verified. Wave 4 backup: `builds/Wave4/`. Follow-up M1 input and performance reports are tracked separately under Wave 6 (T025–T026).
+
+<details>
+<summary>Archived build instructions for Codex (not an active assignment)</summary>
+
+```text
+Build and launch GTA HK on this Apple Silicon Mac for local playtesting.
+In /Applications/Github/gta-hk, read AGENTS.md, check inbox and locks, and confirm the synced T019–T024 assets, city chunks, dashboard, controls and graphics fixes are present. Use the current synced files, not a Git checkout. No pulls, resets, commits, pushes or asset regeneration.
+
+Copy game/ (excluding .godot) and tools/build_mac.sh into a fresh local folder outside Syncthing, preserving paths. From that copy run ./tools/build_mac.sh with Godot 4.8. Keep all build changes local.
+
+Verify the app and DMG exist. Run "builds/GTA_HK.app/Contents/MacOS/GTA HK" --headless -- --verify-t007 and repeat for t011, t018, t019 and t020. Check each success marker. If anything fails, report the exact error. Otherwise run open builds/GTA_HK.app and leave it running for the player. Share the full app path so they can reopen it later.
+```
+
+</details>
+
+### Wave 4 (`T018`–`T021`) `[DONE]`
+- [x] **T021** — Driving dashboard and independent vehicle indicators (`codex`).
+- [x] **T020** — Procedural Hong Kong city upgrade and Mac release (`antigravity`).
+- [x] **T019** — Four imported vehicles and protagonist (`antigravity`).
 - [x] **T018** — Fix Car-Exit `W`-Backwards Bug & Upgrade to Real 2K/4K Poly Haven HDRI Skies + Scanned PBR (`antigravity`)
 
 ### Visual Hotfix (`T017`) `[DONE]`

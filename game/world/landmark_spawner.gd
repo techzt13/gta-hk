@@ -34,7 +34,6 @@ var _packed_cache: Dictionary = {}
 
 func _ready() -> void:
 	EventBus.time_of_day_changed.connect(_on_time_of_day_changed)
-	_spawn_from_manifest()
 	if get_node_or_null("StreetDressing") == null:
 		var dressing_script := load("res://world/street_dressing.gd") as Script
 		if dressing_script != null:
@@ -42,6 +41,10 @@ func _ready() -> void:
 			if dressing != null:
 				dressing.name = "StreetDressing"
 				add_child(dressing)
+	_spawn_from_manifest()
+	var shops := get_node_or_null("StreetDressing") as StreetDressing
+	if shops != null:
+		shops.populate_signs()
 	_on_time_of_day_changed(GameState.time_of_day_hour, GameState.time_phase)
 
 
@@ -71,36 +74,39 @@ func _spawn_from_manifest() -> void:
 		add_child(inst)
 		spawned_landmark_count += 1
 
-	var neon_idx := 0
-	for nc in data.get("neon_sign_clusters", []):
-		if typeof(nc) != TYPE_DICTIONARY:
+	var shops := get_node_or_null("StreetDressing") as StreetDressing
+	if shops == null:
+		return
+	var requests: Array = data.get("neon_sign_clusters", [])
+	if scatter_extra_neon_signs:
+		requests.append_array(EXTRA_NEON_CORRIDORS)
+	for request in requests:
+		var coords: Array = request.get("local_pos", request.get("pos", []))
+		var target := Vector2(coords[0], coords[2])
+		var best := 100.0
+		var chosen := -1
+		for i in shops.sockets.size():
+			var socket := shops.sockets[i]
+			if socket == Transform3D.IDENTITY:
+				continue
+			var distance := Vector2(socket.origin.x, socket.origin.z).distance_to(target)
+			if distance < best:
+				chosen = i
+				best = distance
+		if chosen < 0:
 			continue
-		var glb_path := str(nc.get("glb_path", ""))
-		var inst := _instantiate_glb(glb_path)
+		var path := str(request.get("glb_path", request.get("glb", "")))
+		var inst := _instantiate_glb(path)
 		if inst == null:
 			continue
-		neon_idx += 1
-		inst.name = "NeonSign_%02d" % neon_idx
-		var lp: Array = nc.get("local_pos", [0.0, 6.0, 0.0])
-		inst.position = Vector3(float(lp[0]), float(lp[1]), float(lp[2]))
-		inst.rotation_degrees = Vector3(0.0, float(nc.get("rotation_y_deg", 0.0)), 0.0)
+		# Steel arms start at local X=0. Align the midpoint of each GLB to the socket.
+		var center := 2.9 if path.contains("Vertical") else (1.3 if path.contains("Arch") else 2.3)
+		inst.transform = shops.sockets[chosen].translated_local(Vector3(-0.025, -center, 0.0))
+		shops.sockets[chosen] = Transform3D.IDENTITY
+		inst.name = "NeonSign_%02d" % (spawned_neon_count + 1)
 		_collect_emissive_materials(inst)
 		add_child(inst)
 		spawned_neon_count += 1
-
-	if scatter_extra_neon_signs:
-		for extra in EXTRA_NEON_CORRIDORS:
-			var inst := _instantiate_glb(str(extra["glb"]))
-			if inst == null:
-				continue
-			neon_idx += 1
-			inst.name = "NeonSign_Corridor_%02d" % neon_idx
-			var pos_arr: Array = extra["pos"]
-			inst.position = Vector3(float(pos_arr[0]), float(pos_arr[1]), float(pos_arr[2]))
-			inst.rotation_degrees = Vector3(0.0, float(extra["yaw"]), 0.0)
-			_collect_emissive_materials(inst)
-			add_child(inst)
-			spawned_neon_count += 1
 
 
 func _instantiate_glb(res_path: String) -> Node3D:
@@ -165,10 +171,10 @@ func _on_time_of_day_changed(_hour: float, phase_name: String) -> void:
 	var neon_energy := 0.45
 	if phase_name == "sunset":
 		win_energy = 1.6
-		neon_energy = 2.6
+		neon_energy = 1.05
 	elif phase_name == "night":
 		win_energy = 2.8
-		neon_energy = 4.8
+		neon_energy = 1.35
 
 	for mat_w in night_window_mats:
 		if is_instance_valid(mat_w):

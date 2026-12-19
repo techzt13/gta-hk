@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import math
+from collections import Counter
+from zlib import crc32
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -10,29 +12,21 @@ from typing import Any
 import numpy as np
 import trimesh
 from shapely import constrained_delaunay_triangles
-from shapely.geometry import LineString, MultiLineString, Polygon, box
+from shapely.geometry import LineString, MultiLineString, Point, Polygon, box
 from shapely.geometry.polygon import orient
 
 from config import CHUNK_SIZE_M, classify_district
 from dem import TerrariumDEM, carve_roads_into_grid, smooth_polyline_elevations
 from fetch_osm import BuildingFootprint, PolylineFeature, RoadWay
 from projection import HKProjection
+from profiles import deck_points
+from pavement import add_pavement
 
 ARCHETYPE_MATERIALS: dict[str, tuple[str, list[int], float, float]] = {
     "glass_tower": ("Mat_Building_GlassTower", [125, 160, 195, 255], 0.35, 0.25),
     "highrise": ("Mat_Building_Highrise", [185, 188, 195, 255], 0.10, 0.65),
     "podium": ("Mat_Building_Podium", [165, 155, 145, 255], 0.05, 0.78),
     "lowrise": ("Mat_Building_Lowrise", [205, 190, 170, 255], 0.02, 0.85),
-}
-
-ROAD_Y_BIAS: dict[str, float] = {
-    "motorway": 0.11,
-    "trunk": 0.10,
-    "primary": 0.09,
-    "secondary": 0.08,
-    "tertiary": 0.07,
-    "residential": 0.06,
-    "service": 0.055,
 }
 
 TERRAIN_MAT = trimesh.visual.material.PBRMaterial(
@@ -119,13 +113,12 @@ class _MeshAccum:
         return trimesh.Trimesh(vertices=v_all, faces=f_all, visual=vis, process=False)
 
 
-def prepare_roads(roads: list[RoadWay], dem: TerrariumDEM, proj: HKProjection) -> list[PreparedRoad]:
+def prepare_roads(roads: list[RoadWay], heights: dict[int, float]) -> list[PreparedRoad]:
     out: list[PreparedRoad] = []
     for r in roads:
         if r.is_tunnel or len(r.points_xz) < 2:
             continue
-        ys = smooth_polyline_elevations(r.points_xz, dem, proj, is_bridge=r.is_bridge)
-        pts_xyz = np.column_stack([r.points_xz[:, 0], ys + 0.16, r.points_xz[:, 1]]).astype(np.float32)
+        pts_xyz = deck_points(r, heights)
         out.append(
             PreparedRoad(
                 road_class=r.road_class,
@@ -202,35 +195,32 @@ def _build_terrain_mesh(
     return mesh, float(np.min(heights)), float(np.max(heights))
 
 
-def _trim_polyline_ends(pts: np.ndarray, trim_m: float = 5.0) -> np.ndarray | None:
-    """Trim trim_m from both start and end tips of a 3D polyline so sidewalks stop short of junctions."""
-    if len(pts) < 2:
-        return None
-    segs = np.hypot(np.diff(pts[:, 0]), np.diff(pts[:, 2]))
-    cum = np.concatenate([[0.0], np.cumsum(segs)])
-    total = float(cum[-1])
-    if total <= 2.0 * trim_m + 1.5:
-        return None
-    s_start = trim_m
-    s_end = total - trim_m
+def _terrain_lod(source: trimesh.Trimesh, stride: int) -> trimesh.Trimesh:
+    """Thin only the interior. Keep the carved 65-sample rim and local relief."""
+    from shapely import MultiPoint, delaunay_triangles, get_coordinates
 
-    def _interp_at(dist_val: float) -> np.ndarray:
-        return np.array(
-            [
-                float(np.interp(dist_val, cum, pts[:, 0])),
-                float(np.interp(dist_val, cum, pts[:, 1])),
-                float(np.interp(dist_val, cum, pts[:, 2])),
-            ],
-            dtype=np.float32,
-        )
-
-    keep_mask = (cum > s_start) & (cum < s_end)
-    mid_pts = pts[keep_mask]
-    start_pt = _interp_at(s_start)[None, :]
-    end_pt = _interp_at(s_end)[None, :]
-    if len(mid_pts) > 0:
-        return np.vstack([start_pt, mid_pts, end_pt]).astype(np.float32)
-    return np.vstack([start_pt, end_pt]).astype(np.float32)
+    n = 65
+    row, col = np.indices((n, n))
+    rim = (row == 0) | (col == 0) | (row == n - 1) | (col == n - 1)
+    grid = (row % stride == 0) & (col % stride == 0)
+    # Retain sharp crests and cuts, not just points on the decimation lattice.
+    h = source.vertices[:, 1].reshape(n, n)
+    residual = np.abs(h[1:-1, 1:-1] - .25 * (
+        h[2:, 1:-1] + h[:-2, 1:-1] + h[1:-1, 2:] + h[1:-1, :-2]))
+    grid[1:-1, 1:-1] |= residual > (1.5 if stride == 2 else 3.0)
+    ids = np.flatnonzero(grid | rim)
+    lookup = np.full(n * n, -1, dtype=np.int32)
+    lookup[ids] = np.arange(len(ids))
+    # Triangulate integer (column, row), then reverse XZ winding for +Y.
+    points = MultiPoint(np.column_stack((ids % n, ids // n)))
+    xy = get_coordinates(delaunay_triangles(points)).astype(int).reshape(-1, 4, 2)[:, :3]
+    faces = lookup[xy[:, :, 1] * n + xy[:, :, 0]][:, ::-1]
+    visual = trimesh.visual.TextureVisuals(uv=source.visual.uv[ids], material=TERRAIN_MAT)
+    result = trimesh.Trimesh(vertices=source.vertices[ids], faces=faces, visual=visual,
+                             vertex_normals=source.vertex_normals[ids], process=False)
+    if np.any(result.face_normals[:, 1] <= 0) or len(np.unique(faces)) != len(ids):
+        raise ValueError('Invalid terrain triangulation')
+    return result
 
 
 def _append_ribbon(
@@ -406,6 +396,7 @@ def _append_extruded_building(
     top_y: float,
     chunk_x0: float,
     chunk_z0: float,
+    cap: bool = True,
 ) -> None:
     poly = orient(poly_ynorth, sign=1.0)
     height = max(2.5, top_y - base_y)
@@ -452,7 +443,13 @@ def _append_extruded_building(
             np.asarray(wall_uvs, dtype=np.float32),
         )
 
-    # 2. Roof cap via Shapely constrained Delaunay triangulation
+    if cap:
+        _cap(acc, poly, top_y, chunk_x0, chunk_z0)
+
+
+def _cap(acc: _MeshAccum, poly: Polygon, top_y: float, chunk_x0: float, chunk_z0: float,
+         downward: bool = False) -> None:
+    # Constrained triangulation preserves interior courtyards.
     try:
         tri_coll = constrained_delaunay_triangles(poly)
     except Exception:
@@ -471,7 +468,7 @@ def _append_extruded_building(
         cross = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
         if abs(cross) < 1e-6:
             continue
-        if cross < 0.0:
+        if (cross < 0.0) != downward:
             b, c = c, b
 
         idx = len(roof_verts)
@@ -490,6 +487,113 @@ def _append_extruded_building(
         )
 
 
+# Share three detail batches per chunk. Keep hardware off the window shaders.
+DETAIL_MATS = {
+    name: trimesh.visual.material.PBRMaterial(name='Mat_' + name, baseColorFactor=color,
+                                              metallicFactor=metal, roughnessFactor=.62)
+    for name, color, metal in (
+        ('Arcade', [181, 176, 163, 255], .06),
+        ('Plant', [91, 109, 116, 255], .42),
+        ('Markings', [255, 215, 93, 255], .08),
+    )
+}
+
+
+def _inset(poly: Polygon, depth: float) -> Polygon | None:
+    # Don't connect disjoint wings across an alley or bridge a courtyard.
+    inner = poly.buffer(-depth, join_style='mitre', mitre_limit=2)
+    if not isinstance(inner, Polygon) or inner.area < max(9, poly.area * .29):
+        return None
+    return inner if poly.covers(inner) else None
+
+
+def _architecture(b: BuildingFootprint, poly: Polygon, facades: dict[str, _MeshAccum],
+                  details: dict[str, _MeshAccum], x0: float, z0: float, stats: Counter) -> None:
+    """Keep all additions inside the survey envelope, including the plant room."""
+    seed = crc32(b.building_id.encode())
+    h = b.height_m
+    street = b.top_y - h  # base_y includes the foundation below the DEM
+    wall = facades[b.archetype]
+    plant, stone = details['Plant'], details['Arcade']
+
+    def volume(batch, shape, bottom, top, cap=True):
+        _append_extruded_building(batch, shape, bottom, top, x0, z0, cap)
+
+    bottom = b.base_y
+    if h >= 12 and poly.area >= 145:
+        shop = _inset(poly, 1.8 + .25 * (seed % 4))
+        if shop is not None:
+            bottom = street + 4.2
+            volume(facades['podium'], shop, b.base_y, bottom, False)
+            _cap(stone, poly, bottom, x0, z0, downward=True)
+            # Colonnade along the longest frontage, set back from the lot line.
+            ring = list(orient(poly, sign=1).exterior.coords)
+            a, c = max(zip(ring, ring[1:]), key=lambda edge: math.dist(*edge))
+            length = math.dist(a, c)
+            dx, dn = (c[0] - a[0]) / length, (c[1] - a[1]) / length
+            bays = min(8, max(1, int(length / 5.5)))
+            for i in range(bays + 1):
+                t = (i + .5) * length / (bays + 1)
+                x, n = a[0] + dx*t - dn*.65, a[1] + dn*t + dx*.65
+                pier = box(x-.25, n-.25, x+.25, n+.25)
+                if poly.covers(pier) and shop.disjoint(pier):
+                    volume(stone, pier, b.base_y, bottom, False)
+                    stats['piers'] += 1
+            stats['arcades'] += 1
+
+    roof = poly
+    if h >= 22 and poly.area > 75:
+        depth = min(3.6, math.sqrt(poly.area) * (.055 + .012 * (seed % 5)))
+        shaft = _inset(poly, depth)
+        if shaft is not None:
+            level = street + min(h * .38, 10 + 3.4 * (seed % 4))
+            volume(facades['podium'], poly, bottom, level)
+            bottom, roof = level, shaft
+            stats['setbacks'] += 1
+            if h >= 56:
+                crown = _inset(shaft, depth * .68)
+                if crown is not None:
+                    level = street + h * (.69 + .04 * ((seed >> 5) % 5))
+                    volume(wall, shaft, bottom, level)
+                    bottom, roof = level, crown
+                    stats['crowns'] += 1
+
+    center = roof.centroid
+    if not roof.contains(center):
+        center = roof.representative_point()
+    radius = center.distance(roof.boundary)
+    if h < 6 or radius < 1.55:
+        volume(wall, roof, bottom, b.top_y)
+        return
+    x, n = center.x, center.y
+    if radius >= 10 and h > 70 and seed % 4 == 0:
+        y = b.top_y - .05
+        volume(wall, roof, bottom, y - .65)
+        volume(plant, center.buffer(9.5, quad_segs=6), y - .65, y)
+        paint = details['Markings']
+        ring = center.buffer(8.5, quad_segs=6).difference(center.buffer(7.9, quad_segs=6))
+        _cap(paint, ring, b.top_y, x0, z0)
+        for rect in (box(x-3,n-4,x-1.8,n+4), box(x+1.8,n-4,x+3,n+4), box(x-1.8,n-.6,x+1.8,n+.6)):
+            _cap(paint, rect, b.top_y, x0, z0)
+        stats['helipads'] += 1
+        return
+
+    # Off-centre lift room and paired fan stacks on a shared mechanical terrace.
+    size = min(radius * .92, 8)
+    deck = b.top_y - min(h * .14, 2.7 + .55 * (seed % 5))
+    volume(wall, roof, bottom, deck)
+    room = box(x-size*.72, n-size*.5, x+size*.12, n+size*.5)
+    volume(plant, room, deck, b.top_y)
+    stats['penthouses'] += 1
+    if size >= 3.7 and h >= 18:
+        for side in (-1, 1):
+            fan = Point(x+size*.52, n+side*size*.29)
+            rim = deck + (b.top_y - deck) * .64
+            volume(plant, fan.buffer(size*.21, quad_segs=2), deck, rim)
+            volume(stone, fan.buffer(size*.17, quad_segs=2), rim, rim+.32)
+            stats['cooling_towers'] += 1
+
+
 def build_all_chunks(
     bbox: tuple[float, float, float, float],
     dem: TerrariumDEM,
@@ -499,8 +603,11 @@ def build_all_chunks(
     coastlines: list[PreparedPolyline],
     buildings: list[BuildingFootprint],
     chunks_dir: Path,
+    models: dict[str, list[trimesh.Trimesh]] | None = None,
 ) -> list[dict[str, Any]]:
     """Generate chunk_X_Z_lod{0,1,2}.glb files and return manifest chunk entries."""
+    models = models or {}
+    stats = Counter()
     chunks_dir.mkdir(parents=True, exist_ok=True)
     s, w, n, e = bbox
     x_min, z_max = proj.wgs84_to_local(s, w)
@@ -514,10 +621,10 @@ def build_all_chunks(
     # Spatial bucketing by chunk (cx, cz)
     roads_by_chunk: dict[tuple[int, int], list[PreparedRoad]] = {}
     for rd in roads:
-        r_xmin = float(np.min(rd.pts_xyz[:, 0])) - rd.width_m
-        r_xmax = float(np.max(rd.pts_xyz[:, 0])) + rd.width_m
-        r_zmin = float(np.min(rd.pts_xyz[:, 2])) - rd.width_m
-        r_zmax = float(np.max(rd.pts_xyz[:, 2])) + rd.width_m
+        r_xmin = float(np.min(rd.pts_xyz[:, 0])) - 35
+        r_xmax = float(np.max(rd.pts_xyz[:, 0])) + 35
+        r_zmin = float(np.min(rd.pts_xyz[:, 2])) - 35
+        r_zmax = float(np.max(rd.pts_xyz[:, 2])) + 35
         for cx in range(math.floor(r_xmin / CHUNK_SIZE_M), math.floor(r_xmax / CHUNK_SIZE_M) + 1):
             for cz in range(math.floor(r_zmin / CHUNK_SIZE_M), math.floor(r_zmax / CHUNK_SIZE_M) + 1):
                 if cx_min <= cx <= cx_max and cz_min <= cz <= cz_max:
@@ -557,14 +664,17 @@ def build_all_chunks(
             buildings_by_chunk.setdefault((bcx, bcz), []).append(b)
 
     manifest_chunks: list[dict[str, Any]] = []
+    # Compute gradients across chunk boundaries, including the ocean fringe.
+    # Without NORMAL, the renderer cannot select the right triplanar projection.
+    terrain = {}
+    heights = np.empty(((cz_max - cz_min + 1) * 64 + 1, (cx_max - cx_min + 1) * 64 + 1))
+    def patch(cx, cz):
+        x, z = (cx - cx_min) * 64, (cz - cz_min) * 64
+        return np.s_[z:z + 65, x:x + 65]
 
     for cx in range(cx_min, cx_max + 1):
         for cz in range(cz_min, cz_max + 1):
             c_roads = roads_by_chunk.get((cx, cz), [])
-            c_trams = trams_by_chunk.get((cx, cz), [])
-            c_coast = coast_by_chunk.get((cx, cz), [])
-            c_blds = buildings_by_chunk.get((cx, cz), [])
-
             # Build road segments for terrain carving inside this chunk
             carve_segs: list[tuple[np.ndarray, np.ndarray, float]] = []
             for rd in c_roads:
@@ -574,7 +684,20 @@ def build_all_chunks(
                 for i in range(len(rd.pts_xyz) - 1):
                     carve_segs.append((rd.pts_xyz[i], rd.pts_xyz[i + 1], hw))
 
-            terrain_lod0, t_min_y, t_max_y = _build_terrain_mesh(cx, cz, 65, dem, proj, carve_segs)
+            terrain[cx, cz] = _build_terrain_mesh(cx, cz, 65, dem, proj, carve_segs)
+            heights[patch(cx, cz)] = terrain[cx, cz][0].vertices[:, 1].reshape(65, 65)
+
+    dz, dx = np.gradient(heights, CHUNK_SIZE_M / 64)
+    terrain_normals = np.stack((-dx, np.ones_like(dx), -dz), axis=-1)
+    terrain_normals /= np.linalg.norm(terrain_normals, axis=-1, keepdims=True)
+    for cx in range(cx_min, cx_max + 1):
+        for cz in range(cz_min, cz_max + 1):
+            c_roads = roads_by_chunk.get((cx, cz), [])
+            c_trams = trams_by_chunk.get((cx, cz), [])
+            c_coast = coast_by_chunk.get((cx, cz), [])
+            c_blds = buildings_by_chunk.get((cx, cz), [])
+            terrain_lod0, t_min_y, t_max_y = terrain.pop((cx, cz))
+            terrain_lod0.vertex_normals = terrain_normals[patch(cx, cz)].reshape(-1, 3)
 
             # Skip pure ocean-only cells
             if t_max_y <= 0.25 and not c_roads and not c_blds and not c_coast:
@@ -585,6 +708,10 @@ def build_all_chunks(
             max_bld_y = max((b.top_y for b in c_blds), default=t_max_y)
             bounds_max_y = max(t_max_y, max_bld_y, 5.0)
             bounds_min_y = min(t_min_y, -4.0)
+            for b in c_blds:
+                for part in models.get(b.building_id, []):
+                    bounds_min_y = min(bounds_min_y, float(part.bounds[0, 1]))
+                    bounds_max_y = max(bounds_max_y, float(part.bounds[1, 1]))
 
             lods_map: dict[str, str] = {}
             for lod in (0, 1, 2):
@@ -592,47 +719,17 @@ def build_all_chunks(
                 if lod == 0:
                     scene.add_geometry(terrain_lod0, node_name="Terrain", geom_name="Terrain")
                 elif lod == 1:
-                    t_lod1, _, _ = _build_terrain_mesh(cx, cz, 17, dem, proj, carve_segs)
+                    t_lod1 = _terrain_lod(terrain_lod0, 2)
                     scene.add_geometry(t_lod1, node_name="Terrain", geom_name="Terrain")
                 else:
-                    t_lod2, _, _ = _build_terrain_mesh(cx, cz, 7, dem, proj, [])
+                    t_lod2 = _terrain_lod(terrain_lod0, 4)
                     scene.add_geometry(t_lod2, node_name="Terrain", geom_name="Terrain")
 
                 # Roads + Sidewalks
                 if lod in (0, 1) and c_roads:
                     road_acc = _MeshAccum()
                     sidewalk_acc = _MeshAccum()
-                    for rd in c_roads:
-                        if lod == 1 and not rd.is_arterial:
-                            continue
-                        clipped_segs = _clip_polyline_to_chunk(rd.pts_xyz, cx, cz, margin_m=8.0)
-                        hw = rd.width_m * 0.5
-                        road_bias = ROAD_Y_BIAS.get(rd.road_class, 0.06)
-                        for seg in clipped_segs:
-                            _append_ribbon(road_acc, seg, half_width=hw, y_bias=road_bias, skirt_drop_m=1.5)
-                            if (
-                                lod == 0
-                                and not rd.is_bridge
-                                and rd.road_class in {"primary", "secondary", "tertiary", "residential"}
-                            ):
-                                trimmed = _trim_polyline_ends(seg, trim_m=5.0)
-                                if trimmed is not None:
-                                    _append_ribbon(
-                                        sidewalk_acc,
-                                        trimmed,
-                                        half_width=1.0,
-                                        lateral_offset=-(hw + 1.0),
-                                        y_bias=0.01,
-                                        skirt_drop_m=1.5,
-                                    )
-                                    _append_ribbon(
-                                        sidewalk_acc,
-                                        trimmed,
-                                        half_width=1.0,
-                                        lateral_offset=(hw + 1.0),
-                                        y_bias=0.01,
-                                        skirt_drop_m=1.5,
-                                    )
+                    add_pavement(c_roads, cx, cz, road_acc, sidewalk_acc, lod)
                     rmesh = road_acc.to_trimesh(ROAD_MAT)
                     if rmesh is not None:
                         scene.add_geometry(rmesh, node_name="Roads", geom_name="Roads")
@@ -646,8 +743,8 @@ def build_all_chunks(
                     tram_acc = _MeshAccum()
                     for tr in c_trams:
                         for seg in _clip_polyline_to_chunk(tr.pts_xyz, cx, cz, margin_m=4.0):
-                            _append_ribbon(tram_acc, seg, half_width=0.14, lateral_offset=-0.53, y_bias=0.08)
-                            _append_ribbon(tram_acc, seg, half_width=0.14, lateral_offset=0.53, y_bias=0.08)
+                            _append_ribbon(tram_acc, seg, half_width=0.14, lateral_offset=-0.53, y_bias=0.0)
+                            _append_ribbon(tram_acc, seg, half_width=0.14, lateral_offset=0.53, y_bias=0.0)
                     tmesh = tram_acc.to_trimesh(TRAM_MAT)
                     if tmesh is not None:
                         scene.add_geometry(tmesh, node_name="TramRails", geom_name="TramRails")
@@ -665,7 +762,15 @@ def build_all_chunks(
                 # Buildings grouped by archetype
                 if c_blds:
                     bld_accums = {k: _MeshAccum() for k in ARCHETYPE_MATERIALS}
-                    for b in c_blds:
+                    details = {k: _MeshAccum() for k in DETAIL_MATS}
+                    for i, b in enumerate(c_blds):
+                        if lod == 0 and b.building_id in models:
+                            for j, mesh in enumerate(models[b.building_id]):
+                                name = f'Buildings_Open3DHK_{i}_{j}'
+                                local = mesh.copy().apply_translation([-x0, 0, -z0])
+                                scene.add_geometry(local, node_name=name, geom_name=name)
+                            stats['official'] += 1
+                            continue
                         area = b.polygon_xz.area
                         if lod == 1 and area < 25.0:
                             continue
@@ -675,7 +780,17 @@ def build_all_chunks(
                         poly_s = b.polygon_xz.simplify(tol, preserve_topology=True)
                         if poly_s.is_empty or not isinstance(poly_s, Polygon) or poly_s.area < 6.0:
                             poly_s = b.polygon_xz
-                        _append_extruded_building(bld_accums[b.archetype], poly_s, b.base_y, b.top_y, x0, z0)
+                        if lod == 0:
+                            _architecture(b, poly_s, bld_accums, details, x0, z0, stats)
+                            stats['procedural'] += 1
+                        else:
+                            _append_extruded_building(bld_accums[b.archetype], poly_s, b.base_y, b.top_y, x0, z0)
+
+                    for key, acc in details.items():
+                        detail = acc.to_trimesh(DETAIL_MATS[key])
+                        if detail is not None:
+                            name = 'Buildings_' + key
+                            scene.add_geometry(detail, node_name=name, geom_name=name)
 
                     node_names = {
                         "glass_tower": "Buildings_GlassTower",
@@ -689,6 +804,19 @@ def build_all_chunks(
                             nname = node_names[arch]
                             scene.add_geometry(bmesh, node_name=nname, geom_name=nname)
 
+                # trimesh omits normals unless computed before export. Buildings have
+                # split wall/roof vertices, so the roof mask gets a sharp +Y boundary.
+                for name, geometry in scene.geometry.items():
+                    if name.startswith("Buildings_"):
+                        # Accumulate with NumPy instead of requiring SciPy on Blender/Python 3.15.
+                        if 'vertex_normals' not in geometry._cache.cache:
+                            normals = np.zeros_like(geometry.vertices)
+                            for corner in geometry.faces.T:
+                                np.add.at(normals, corner, geometry.face_normals)
+                            geometry.vertex_normals = trimesh.util.unitize(normals)
+                        normals = geometry.vertex_normals
+                        if not np.isfinite(normals).all() or np.any(np.linalg.norm(normals, axis=1) < .9):
+                            raise ValueError(f"Invalid building normals: {cx},{cz} LOD{lod} {name}")
                 fname = f"chunk_{cx}_{cz}_lod{lod}.glb"
                 out_glb = chunks_dir / fname
                 out_glb.write_bytes(scene.export(file_type="glb"))
@@ -708,4 +836,5 @@ def build_all_chunks(
                 }
             )
 
+    print("LOD0 architecture:", dict(stats))
     return manifest_chunks
